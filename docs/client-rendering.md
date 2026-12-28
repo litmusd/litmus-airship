@@ -10,7 +10,14 @@ and depth. The final path replaces per-frame block submission with section meshe
 
 ## Reproduce the cached deck
 
-Run the development client in a disposable world. Face south (+Z) and use
+Development clients enable the probe automatically. On a separate device, install
+Fabric API and the built mod JAR from `fabric/build/libs/` (exclude the sources
+JAR) in the Minecraft 1.19.4 Fabric instance. Append
+`-Dlitmus.airship.renderProbe=true` to the **client JVM arguments** and restart
+the game. Check the client log for `Enabled client rendering probe (/airprobe)`.
+Remove the flag and restart to disable it. The server needs no changes.
+
+Join a disposable test world. Face south (+Z) and use
 `/airprobe` to toggle the [deck](rendering/deck.jpg). The pivot starts 16
 blocks south, four below a spectator or two above other players.
 

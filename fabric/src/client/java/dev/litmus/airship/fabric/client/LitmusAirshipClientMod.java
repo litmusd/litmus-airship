@@ -10,6 +10,15 @@ public final class LitmusAirshipClientMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         LitmusAirshipMod.LOGGER.info("Initializing {} client entrypoint", LitmusAirshipMod.MOD_ID);
-        if (FabricLoader.getInstance().isDevelopmentEnvironment()) new ShipRenderProbe().register();
+        if (probeEnabled(
+                FabricLoader.getInstance().isDevelopmentEnvironment(),
+                System.getProperty("litmus.airship.renderProbe"))) {
+            new ShipRenderProbe().register();
+            LitmusAirshipMod.LOGGER.info("Enabled client rendering probe (/airprobe)");
+        }
+    }
+
+    static boolean probeEnabled(boolean development, String optIn) {
+        return development || Boolean.parseBoolean(optIn);
     }
 }

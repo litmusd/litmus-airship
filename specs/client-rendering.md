@@ -8,7 +8,7 @@ Follow the [constitution](constitution.md) and reuse [core transforms](core-math
 
 ## 1. Scope and boundaries
 
-- Use the vanilla renderer. Keep all new implementation under `fabric/src/client` and gate the fixture and its controls to development. A dedicated server must start without loading client classes.
+- Use the vanilla renderer. Keep all new implementation under `fabric/src/client` and enable the fixture and its controls automatically in development. Packaged clients must opt in at startup with `-Dlitmus.airship.renderProbe=true`. A dedicated server must start without loading client classes.
 - Keep the active `ClientLevel` unchanged. Never install ship chunks in `ClientChunkCache`, place world blocks, request terrain chunks or read Shipyard storage coordinates. The deck has no collision or interaction.
 - Bind mutable state and GPU resources to the current client world session. Ship-local blocks and pose samples are independent inputs. Rendering cannot update authoritative coordinates or physics.
 - Defer wire formats, entity prediction, gameplay, Sodium support, fluid simulation and general block entity rendering. Record any unsupported materials explicitly.
