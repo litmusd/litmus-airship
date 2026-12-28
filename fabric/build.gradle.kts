@@ -58,3 +58,9 @@ tasks.processResources {
 tasks.test {
     useJUnitPlatform()
 }
+
+// Exercise client-only algorithms without putting client classes on the server classpath.
+sourceSets.test {
+    compileClasspath += sourceSets["client"].output
+    runtimeClasspath += sourceSets["client"].output
+}
