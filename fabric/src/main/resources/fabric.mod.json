@@ -18,6 +18,7 @@
     ]
   },
   "mixins": [
+    "litmus_airship.probe.mixins.json",
     "litmus_airship.mixins.json",
     {
       "config": "litmus_airship.client.mixins.json",

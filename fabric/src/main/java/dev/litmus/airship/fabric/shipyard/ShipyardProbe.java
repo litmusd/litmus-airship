@@ -26,6 +26,7 @@ public final class ShipyardProbe extends SavedData {
     private final ServerLevel level;
     private Boolean expectedOutput;
     private int triggered;
+    private long proximityBypasses;
 
     private ShipyardProbe(ServerLevel level) {
         this.level = level;
@@ -36,6 +37,19 @@ public final class ShipyardProbe extends SavedData {
                             if (active) source.addRegionTicket(TICKET, TARGET, 2, TARGET);
                             else source.removeRegionTicket(TICKET, TARGET, 2, TARGET);
                         });
+    }
+
+    /** Keep vanilla dispatch and randomTickSpeed. Only the requested target bypasses proximity. */
+    public static boolean allowTick(ServerLevel level, ChunkPos pos, boolean nearby) {
+        if (nearby || level.dimension() != ShipyardLevel.KEY || !TARGET.equals(pos)) return nearby;
+        var probe = of(level);
+        if (!probe.activation.requested()) return false;
+        probe.proximityBypasses++;
+        return true;
+    }
+
+    public static boolean allowNaturalSpawning(ServerLevel level) {
+        return level.dimension() != ShipyardLevel.KEY;
     }
 
     private static ShipyardProbe of(ServerLevel level) {
@@ -156,6 +170,8 @@ public final class ShipyardProbe extends SavedData {
                 + (chunk != null)
                 + " ticking="
                 + (chunk != null && ticking())
+                + " bypasses="
+                + proximityBypasses
                 + " full7x7="
                 + full
                 + " ticking7x7="
