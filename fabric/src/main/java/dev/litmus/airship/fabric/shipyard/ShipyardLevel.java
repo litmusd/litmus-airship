@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 public final class ShipyardLevel {
-    private static final ResourceKey<Level> KEY =
+    static final ResourceKey<Level> KEY =
             ResourceKey.create(
                     Registries.DIMENSION,
                     new ResourceLocation(LitmusAirshipMod.MOD_ID, "shipyard"));
