@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "litmus_airship",
+  "version": "${version}",
+  "name": "Litmus Airship",
+  "description": "Lightweight Fabric 1.19.4 airship mobile-base mod built on a Shipyard void dimension and SE(2) x R local-frame kinematics.",
+  "authors": [
+    "Litmus"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.litmus.airship.fabric.LitmusAirshipMod"
+    ],
+    "client": [
+      "dev.litmus.airship.fabric.client.LitmusAirshipClientMod"
+    ]
+  },
+  "mixins": [
+    "litmus_airship.mixins.json",
+    {
+      "config": "litmus_airship.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~1.19.4",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}
