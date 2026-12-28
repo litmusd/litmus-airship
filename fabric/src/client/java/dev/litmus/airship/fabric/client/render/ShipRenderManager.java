@@ -1,0 +1,131 @@
+package dev.litmus.airship.fabric.client.render;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.*;
+
+import dev.litmus.airship.fabric.client.storage.ShipyardClientChunkStore;
+import dev.litmus.airship.fabric.client.storage.ShipyardClientChunkStore.Section;
+
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.*;
+
+final class ShipRenderManager implements AutoCloseable {
+    private record Key(Section section, RenderType layer) {}
+
+    private final SectionMeshes<Key, VertexBuffer> meshes =
+            new SectionMeshes<>(VertexBuffer::close);
+    private final ShipyardClientChunkStore<BlockState> data;
+    private final ShipLocalBlockView view;
+    private long frames, builds, uploads, draws;
+
+    ShipRenderManager(ShipyardClientChunkStore<BlockState> data, ShipLocalBlockView view) {
+        this.data = data;
+        this.view = view;
+    }
+
+    String status() {
+        return "frames="
+                + frames
+                + " builds="
+                + builds
+                + " uploads="
+                + uploads
+                + " draws="
+                + draws
+                + " sorts=0 live="
+                + meshes.size();
+    }
+
+    private void rebuild(Section s) {
+        var blocks = data.snapshot(s);
+        if (blocks.isPresent()) builds++;
+        var layers = new LinkedHashMap<RenderType, BufferBuilder>();
+        var random = RandomSource.create();
+        var pose = new PoseStack();
+        if (blocks.isPresent())
+            for (int i : blocks.get().keySet()) {
+                int x = i & 15, y = i >> 8, z = (i >> 4) & 15;
+                var pos = new BlockPos(16 * s.x() + x, 16 * s.y() + y, 16 * s.z() + z);
+                var state = view.getBlockState(pos);
+                var buffer =
+                        layers.computeIfAbsent(
+                                ItemBlockRenderTypes.getChunkRenderType(state),
+                                layer -> {
+                                    var b = new BufferBuilder(4096);
+                                    b.begin(layer.mode(), layer.format());
+                                    return b;
+                                });
+                pose.pushPose();
+                pose.translate(x, y, z);
+                Minecraft.getInstance()
+                        .getBlockRenderer()
+                        .renderBatched(state, pos, view, pose, buffer, true, random);
+                pose.popPose();
+            }
+        for (var layer : RenderType.chunkBufferLayers()) {
+            var key = new Key(s, layer);
+            var builder = layers.get(layer);
+            var vertices = builder == null ? null : builder.endOrDiscardIfEmpty();
+            if (vertices == null) {
+                meshes.remove(key);
+                continue;
+            }
+            var gpu = new VertexBuffer();
+            try {
+                gpu.bind();
+                gpu.upload(vertices);
+                uploads++;
+            } catch (RuntimeException | Error failure) {
+                gpu.close();
+                throw failure;
+            } finally {
+                VertexBuffer.unbind();
+            }
+            meshes.put(key, gpu);
+        }
+    }
+
+    void draw(WorldRenderContext ctx) {
+        RenderSystem.assertOnRenderThread();
+        frames++;
+        for (var s : data.drainDirty()) rebuild(s);
+        for (var layer : RenderType.chunkBufferLayers()) {
+            layer.setupRenderState();
+            try {
+                var shader = RenderSystem.getShader();
+                if (shader == null) continue;
+                meshes.forEach(
+                        (key, gpu) -> {
+                            if (key.layer != layer) return;
+                            var s = key.section;
+                            var stack = ctx.matrixStack();
+                            stack.pushPose();
+                            try {
+                                stack.translate(s.x() * 16, s.y() * 16, s.z() * 16);
+                                gpu.bind();
+                                gpu.drawWithShader(
+                                        stack.last().pose(), ctx.projectionMatrix(), shader);
+                                draws++;
+                            } finally {
+                                stack.popPose();
+                            }
+                        });
+            } finally {
+                VertexBuffer.unbind();
+                layer.clearRenderState();
+            }
+        }
+    }
+
+    @Override
+    public void close() {
+        RenderSystem.assertOnRenderThread();
+        meshes.clear();
+    }
+}
