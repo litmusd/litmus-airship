@@ -32,3 +32,7 @@ Architecture follows **Route B**: a dedicated server-side void Shipyard dimensio
 - Phase 0A-2 [Shipyard void dimension spike](specs/shipyard.md)
 - Phase 0A-3 [Client rendering spike](specs/client-rendering.md)
 - High-level Architecture & Roadmap (Outline): `litmus技术文档 / 自研轻量化飞艇模组（Fabric 1.19.4）架构设计与实施计划`
+
+## License
+
+Licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0-only)](LICENSE).
