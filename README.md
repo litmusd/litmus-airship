@@ -29,4 +29,5 @@ Architecture follows **Route B**: a dedicated server-side void Shipyard dimensio
 
 - Architecture Constitution: [specs/constitution.md](specs/constitution.md)
 - Phase 0A Core Math & Collision Spec: [specs/core-math.md](specs/core-math.md)
+- Phase 0A-2 [Shipyard void dimension spike](specs/shipyard.md)
 - High-level Architecture & Roadmap (Outline): `litmus技术文档 / 自研轻量化飞艇模组（Fabric 1.19.4）架构设计与实施计划`
