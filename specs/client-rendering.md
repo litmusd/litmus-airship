@@ -1,6 +1,6 @@
 # Client rendering — Phase 0A-3
 
-**Status** — Proposed Fabric 1.19.4 experiment. The render hook, mesh format and resource lifecycle still need graphical verification.
+**Status** — Implemented development experiment on Fabric 1.19.4. See [controls, measurements and screenshots](../docs/client-rendering.md).
 
 **First visual checkpoint** — In a disposable overworld, show a textured 16 × 16 deck floating above the terrain. Walk around it while it turns continuously. A colored arrow along local +Z and a distinct corner make reversed yaw, an incorrect pivot and camera drift visible.
 
@@ -13,7 +13,7 @@ Follow the [constitution](constitution.md) and reuse [core transforms](core-math
 - Bind mutable state and GPU resources to the current client world session. Ship-local blocks and pose samples are independent inputs. Rendering cannot update authoritative coordinates or physics.
 - Defer wire formats, entity prediction, gameplay, Sodium support, fluid simulation and general block entity rendering. Record any unsupported materials explicitly.
 
-## 2. Stages and proposed ownership
+## 2. Stages and ownership
 
 Java paths are relative to `dev.litmus.airship.fabric.client`. Verify the minimal draw before committing to a mesh pipeline. The temporary draw path may submit geometry each frame only during 3a.
 
@@ -26,11 +26,22 @@ Java paths are relative to `dev.litmus.airship.fabric.client`. Verify the minima
 | 3e | `render/RenderShipPose` | Sample two tick poses once per ship per frame. Share the result across sections and passes. Verify interpolation, translation and large-coordinate precision. |
 | 3f | Client world lifecycle and `ShipRenderManager` | Exercise edits, section removal, resource reload, disconnect and world replacement. Dispose owned resources and reject stale work. |
 
-### Hook to try first
+### Verified vanilla rendering contract
 
-Start with Fabric `WorldRenderEvents.AFTER_ENTITIES` for the opaque deck. Inspect the callback's pose stack, camera, tick delta and available consumers. Confirm the transform with a stationary marker before enabling animation. Skip a draw safely if its required context is unavailable. Restore stack and render state even on failure. Never close or flush buffers owned by vanilla.
+Fabric `WorldRenderEvents.AFTER_ENTITIES` supplies a camera-oriented stack.
+Push it once, apply the camera-relative ship transform, and nest section offsets.
+Use vanilla chunk layer formats and shaders on the normal Fancy world target.
+Solid, cutout-mipped foliage and translucent glass respect terrain depth.
+Glass uses static quad order with zero index sorts. Overlapping translucent
+surfaces and later vanilla translucent draws can blend incorrectly. Fabulous
+targets, custom shaders, fluids and block entity renderers remain unverified.
 
-Probe cutout and translucent passes separately. Record the verified callback, target, depth behavior and any sorting artifacts for each layer. No Mixin is proposed. If callbacks prove insufficient, document the failing scene and review the exact 1.19.4 hook before adding a thin delegation method.
+Compile synchronously on the render thread with vanilla batched block models.
+Use visual air for absent neighbors, synthetic tint and block light, and a
+one-block invalidation halo. Clear owned buffers on atlas reload and rebuild
+loaded sections on the next draw. Disconnect and level identity changes discard
+the session. Skip missing context and mismatched worlds. Restore stacks and
+layer state after drawing. No Mixin or vanilla buffer ownership is required.
 
 ## 3. Local geometry and frame contract
 
