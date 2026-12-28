@@ -5,15 +5,22 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.*;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 
 import dev.litmus.airship.core.math.*;
+import dev.litmus.airship.fabric.LitmusAirshipMod;
 
 import net.fabricmc.fabric.api.client.command.v2.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.*;
+import net.fabricmc.fabric.api.resource.*;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.phys.Vec3;
 
 public final class ShipRenderProbe {
+    private DeckFixture deck;
     private ClientLevel world;
     private ShipRenderManager manager;
     private Vec3 anchor;
@@ -22,7 +29,11 @@ public final class ShipRenderProbe {
     private int ticks;
 
     private void close() {
-        if (manager != null) manager.close();
+        if (manager != null) {
+            manager.close();
+            LitmusAirshipMod.LOGGER.info("Deck closed {}", manager.status());
+        }
+        deck = null;
         manager = null;
         world = null;
         anchor = null;
@@ -36,7 +47,10 @@ public final class ShipRenderProbe {
                             literal("airprobe")
                                     .executes(ctx -> command(ctx.getSource(), "toggle", 0));
                     for (String action :
-                            new String[] {"status", "run", "freeze", "step", "reset", "far"}) {
+                            new String[] {
+                                "status", "run", "freeze", "step", "reset", "far", "edit", "unload",
+                                "restore", "dim", "bright"
+                            }) {
                         root.then(
                                 literal(action)
                                         .executes(ctx -> command(ctx.getSource(), action, 0)));
@@ -56,6 +70,20 @@ public final class ShipRenderProbe {
                     if (world != client.level) close();
                     if (manager != null && running) advance();
                 });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> close());
+        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
+                .registerReloadListener(
+                        new SimpleSynchronousResourceReloadListener() {
+                            @Override
+                            public ResourceLocation getFabricId() {
+                                return new ResourceLocation(LitmusAirshipMod.MOD_ID, "deck_meshes");
+                            }
+
+                            @Override
+                            public void onResourceManagerReload(ResourceManager resources) {
+                                if (manager != null) manager.reload();
+                            }
+                        });
         WorldRenderEvents.AFTER_ENTITIES.register(this::draw);
     }
 
@@ -69,7 +97,7 @@ public final class ShipRenderProbe {
             world = source.getWorld();
             var player = source.getPlayer();
             anchor = player.position().add(0, player.isSpectator() ? -4 : 2, 16);
-            var deck = new DeckFixture();
+            deck = new DeckFixture();
             manager = new ShipRenderManager(deck.data, deck.view);
             far = false;
             running = true;
@@ -82,6 +110,11 @@ public final class ShipRenderProbe {
         }
         switch (action) {
             case "status" -> source.sendFeedback(Component.literal(manager.status()));
+            case "edit" -> deck.edit();
+            case "unload" -> deck.unload();
+            case "restore" -> deck.restore();
+            case "dim" -> deck.view.light(4);
+            case "bright" -> deck.view.light(15);
             case "run" -> running = true;
             case "freeze" -> {
                 running = false;

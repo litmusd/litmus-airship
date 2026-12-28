@@ -42,4 +42,28 @@ class ShipLocalBlockViewTest {
         assertEquals(0, view.getBrightness(LightLayer.SKY, pos));
         assertThrows(IllegalArgumentException.class, () -> view.light(16));
     }
+
+    @Test
+    void fixtureEditsAndReloadStayLocal() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        var deck = new DeckFixture();
+        assertEquals(5, deck.data.drainDirty().size());
+        var seam = new BlockPos(-1, 1, 6);
+        assertTrue(deck.view.getBlockState(seam).getValue(FenceBlock.EAST));
+        deck.edit();
+        assertEquals(2, deck.data.drainDirty().size());
+        deck.edit();
+        assertTrue(deck.data.drainDirty().isEmpty());
+        assertFalse(deck.view.getBlockState(seam).getValue(FenceBlock.EAST));
+        deck.unload();
+        deck.unload();
+        deck.edit();
+        assertEquals(4, deck.data.drainDirty().size());
+        deck.restore();
+        assertTrue(deck.view.getBlockState(seam.east().north()).is(Blocks.OAK_FENCE));
+        assertEquals(4, deck.data.drainDirty().size());
+        deck.restore();
+        assertTrue(deck.data.drainDirty().isEmpty());
+    }
 }

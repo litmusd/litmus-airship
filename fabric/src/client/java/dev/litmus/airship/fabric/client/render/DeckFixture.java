@@ -6,13 +6,36 @@ import dev.litmus.airship.fabric.client.storage.ShipyardClientChunkStore.Section
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 
-import java.util.UUID;
+import java.util.*;
 
 final class DeckFixture {
     final UUID id = UUID.randomUUID();
     final ShipyardClientChunkStore<BlockState> data =
             new ShipyardClientChunkStore<>(Blocks.AIR.defaultBlockState());
     final ShipLocalBlockView view = new ShipLocalBlockView(id, data);
+
+    private final Section neighbor = Section.at(id, 0, 1, 6);
+    private Map<Integer, BlockState> saved;
+
+    void edit() {
+        if (saved != null) return;
+        data.edit(id, 0, 1, 6, Blocks.AIR.defaultBlockState());
+        data.edit(id, 0, 1, 5, Blocks.OAK_FENCE.defaultBlockState());
+    }
+
+    void unload() {
+        if (saved == null) {
+            saved = data.snapshot(neighbor).orElseThrow();
+            data.unload(neighbor);
+        }
+    }
+
+    void restore() {
+        if (saved != null) {
+            data.replace(neighbor, saved);
+            saved = null;
+        }
+    }
 
     DeckFixture() {
         for (int x = -8; x < 8; x++)

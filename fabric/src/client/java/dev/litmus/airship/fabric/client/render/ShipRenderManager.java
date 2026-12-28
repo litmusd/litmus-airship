@@ -123,6 +123,12 @@ final class ShipRenderManager implements AutoCloseable {
         }
     }
 
+    void reload() {
+        RenderSystem.assertOnRenderThread();
+        meshes.clear();
+        data.invalidateAll();
+    }
+
     @Override
     public void close() {
         RenderSystem.assertOnRenderThread();
