@@ -1,6 +1,12 @@
 package dev.litmus.airship.fabric;
 
+import dev.litmus.airship.fabric.shipyard.ShipyardLevel;
+
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.loader.api.FabricLoader;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -11,5 +17,9 @@ public final class LitmusAirshipMod implements ModInitializer {
     @Override
     public void onInitialize() {
         LOGGER.info("Initializing {} common entrypoint", MOD_ID);
+        if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
+            ServerLifecycleEvents.SERVER_STARTED.register(ShipyardLevel::check);
+            ServerChunkEvents.CHUNK_LOAD.register(ShipyardLevel::inspectLoaded);
+        }
     }
 }

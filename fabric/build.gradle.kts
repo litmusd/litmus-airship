@@ -24,7 +24,7 @@ dependencies {
 
     // Optional at runtime: the mod must load and stay usable without Carpet installed.
     modCompileOnly(libs.carpet)
-    modRuntimeOnly(libs.carpet)
+    if (!providers.gradleProperty("withoutCarpet").isPresent) modRuntimeOnly(libs.carpet)
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
