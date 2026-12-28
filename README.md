@@ -1,0 +1,32 @@
+# litmus-airship
+
+Lightweight Fabric 1.19.4 airship mobile-base mod designed for large multiplayer + AI-player survival worlds.
+
+Architecture follows **Route B**: a dedicated server-side void Shipyard dimension, an independent client-side local chunk store and camera-relative renderer, continuous 360-degree yaw kinematics (`SE(2) x R`, no pitch/roll or general rigid-body physics), and local-frame entity attachment.
+
+## Toolchain
+
+- Minecraft `1.19.4` (Mojang official mappings)
+- Java `17`
+- Fabric Loader `0.16.9` / Fabric API `0.87.2+1.19.4` / Fabric Loom `1.8.13`
+- Carpet `1.4.101` (optional at runtime; dev runtime only)
+
+## Module Layout
+
+- `core/` — Pure Java 17 math, kinematics, 5-axis SAT collision, section occupancy/broadphase, and `O(1)` ship stats policies (zero Minecraft/Fabric dependencies).
+- `fabric/src/main/` — Common/server Shipyard dimension, gameplay blocks, entity attachment, networking, and thin public Java API.
+- `fabric/src/client/` — Client chunk store, `ShipLocalBlockView`, `ShipRenderManager`, assembly preview, and local riding/walking prediction.
+- `specs/` — Versioned architecture constitution and module behavioral contracts.
+
+## Commands
+
+```bash
+./gradlew :core:test
+./gradlew :core:test :fabric:build
+```
+
+## Specifications and Design
+
+- Architecture Constitution: [specs/constitution.md](specs/constitution.md)
+- Phase 0A Core Math & Collision Spec: [specs/core-math.md](specs/core-math.md)
+- High-level Architecture & Roadmap (Outline): `litmus技术文档 / 自研轻量化飞艇模组（Fabric 1.19.4）架构设计与实施计划`
