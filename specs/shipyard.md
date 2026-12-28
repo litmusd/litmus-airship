@@ -1,10 +1,10 @@
 # Shipyard void dimension — Phase 0A-2
 
-**Status** — Proposed experiment. No Minecraft runtime behavior has been verified yet.
+**Status** — Verified on a disposable Fabric 1.19.4 dedicated server. See [runtime evidence](../docs/shipyard.md) for SY01–07 and limitations.
 
-**Decision to make** — Can a dedicated Fabric 1.19.4 server simulate a small ship in a separate void `ServerLevel` while every player stays in the overworld, pause it, and restore its contents after restart?
+**Question tested** — Can a dedicated Fabric 1.19.4 server simulate a small ship in a separate void `ServerLevel` while every player stays in the overworld, pause it, and restore its contents after restart?
 
-This is the server-side portion of Phase 0A in the Outline airship roadmap (§§ III, VII–VIII). Follow the [constitution](constitution.md) and the [core space contracts](core-math.md). Update this document in place with verified behavior after the experiment.
+This is the server-side portion of Phase 0A in the Outline airship roadmap (§§ III, VII–VIII). Follow the [constitution](constitution.md) and the [core space contracts](core-math.md).
 
 ## 1. Scope and invariants
 
@@ -17,36 +17,43 @@ Use one fixed test structure in one Shipyard chunk in a disposable world. A deve
 
 Defer slot allocation, isolation between ships, assembly, migration, ship movement, entity attachment, client storage, rendering and networking. This experiment covers orderly saves and restarts only.
 
-## 2. Proposed Fabric layout
+## 2. Verified Fabric layout
 
-All Java paths below are relative to `fabric/src/main/java/dev/litmus/airship/fabric/`. Names are provisional until the spike verifies the lifecycle.
+All Java paths below are relative to `fabric/src/main/java/dev/litmus/airship/fabric/`. Commands and experimental hooks are development-only. The dimension resources ship with the mod.
 
 | Location | Responsibility |
 | --- | --- |
-| `fabric/src/main/resources/data/litmus_airship/dimension/shipyard.json` | Define the proposed empty dimension `litmus_airship:shipyard`. Verify the generator and dimension type on a fresh server. |
+| `fabric/src/main/resources/data/litmus_airship/dimension/shipyard.json` | Flat air generator, void biome, no structures, lakes or features. The companion `dimension_type/shipyard.json` disables skylight and raids. |
 | `LitmusAirshipMod.java` | Register lifecycle callbacks and development-only commands. |
 | `shipyard/ShipyardLevel.java` | Resolve the dimension on the current server and report availability. |
-| `shipyard/ShipyardActivation.java` | Own the test chunk request, observe ticking readiness, release the request and observe unloading. |
-| `shipyard/ShipyardProbe.java` | Build the fixture, exercise updates and report measurements on the server thread. |
+| `shipyard/ShipyardActivation.java` | Track successful ticket changes separately from observed readiness. |
+| `shipyard/ShipyardProbe.java` | Level-scoped transient state, commands, ticket ownership, readiness and repeater observations. |
+| `shipyard/ShipyardFixture.java` | Build the platform and collect measurements from the loaded chunk. |
+| `mixin/ProbePlugin.java` and `mixin/ShipyardTickMixin.java` | Apply two development-only delegation hooks in `ServerChunkCache.tickChunks`. |
 
-Start with dimension data and Fabric callbacks. No Mixins proposed. If a required behavior needs a hook, identify the exact 1.19.4 target and review the smallest delegation hook before implementation. Keep decisions in ordinary Java services.
+### Verified lifecycle
+
+- Resolve the level at `SERVER_STARTED`. Clear only its local rain and thunder intensities because saved storm state can initialize a skyless level as rainy. Observe the target on `CHUNK_LOAD` and `CHUNK_UNLOAD`.
+- Use a private radius-2 region ticket at (0,0). One request yielded 25 full and nine block-ticking chunks in the sampled 7 × 7 area. These are observed values, not a fixed resource budget. Require block and entity ticking before mutation. Use `getChunkNow` for observations.
+- While requested, reset the empty-level timeout at `END_WORLD_TICK`. The normal proximity check still blocks random ticks without a player. Extend the result of `ChunkMap.anyPlayerCloseEnoughForSpawning` only for the requested target. Exclude Shipyard from `NaturalSpawner.spawnForChunk` independently. Vanilla dispatch and random tick speed remain unchanged.
+- Mark the target unsaved before ticket removal to preserve partial furnace progress. Release at `SERVER_STOPPING` as well. The level data cache holds the probe without a dirty flag, so activation is never restored from disk.
 
 ## 3. Experiment sequence
 
 ### A. Establish isolation
 
-Launch `./gradlew :fabric:runServer` with a fresh disposable world. Record the world identifier, game and loader versions, enabled mods, game rules and initial overworld state. Run without Carpet at least once.
+Launch `./gradlew -PwithoutCarpet :fabric:runServer` with a fresh disposable world. Record the world identifier, game and loader versions, enabled mods, game rules and initial overworld state. Run without Carpet at least once.
 
 Resolve the Shipyard after server startup. Inspect a fresh chunk before writing anything. Check all generated sections for non-air blocks and record any generated structures or features. Confirm that the dimension is distinct from the overworld. Stop here if dimension lookup, empty generation or safe targeting fails.
 
 ### B. Exercise one active chunk
 
-Expose the following proposed operations under `/litmus_airship probe` only in development and only to operators or the server console. Use a fixed internal location, with no arbitrary dimension or coordinate arguments.
+Use `/litmus_airship probe` in development from the server console or as an operator with permission level 3 or higher. Use a fixed internal location, with no arbitrary dimension or coordinate arguments.
 
 | Operation | Expected behavior |
 | --- | --- |
 | `activate` | Request the test chunk once. Report pending until it can tick. Repeating the request must not accumulate tickets. |
-| `create` | Require readiness and an empty fixture volume. Place the structure once. Refuse to overwrite existing contents. |
+| `create` | Require readiness and a completely empty target chunk. Place the structure once. Refuse to overwrite existing contents. |
 | `trigger` | Toggle a redstone input driving a delayed repeater. Record the input and output ticks. |
 | `status` | Report request state, observed chunk state and available measurements. Never load a chunk to answer a query. |
 | `release` | Remove only the probe's activation request. Repeated release is safe. Report actual unloading separately. |
@@ -79,4 +86,4 @@ If ticking requires player proximity, diagnose which tick paths are affected bef
 
 Run `./gradlew :core:test :fabric:build` and the dedicated-server experiment. For deterministic request bookkeeping, write tests before implementation. Keep runtime worlds and raw logs out of Git.
 
-Replace provisional details here with the verified dimension resources, lifecycle hooks, activation mechanism, observed chunk footprint, test results and remaining limitations. Resolve any failed isolation or simulation requirement before declaring Phase 0A-2 complete. The next experiment is a client-only rendering prototype using synthetic ship data. Full Phase 0A still requires integrated rendering, updates and unloading.
+Repeat SY01–07 after changes to dimension resources, ticket handling or Minecraft tick hooks. The next experiment is a client-only rendering prototype using synthetic ship data. Full Phase 0A still requires integrated rendering, updates and unloading.

@@ -29,3 +29,27 @@ before writes. Removed that ticket and stopped cleanly. The overworld control
   moisture 7, and 266 proximity bypasses were counted. Shipyard rain was false
   while overworld rain was true. The development hook excludes Shipyard from
   NaturalSpawner.spawnForChunk. The void biome has an empty spawn list.
+
+## Pause and restart
+
+- SY05 — In yard-final, release twice at tick 228. The unload callback at 230
+  and reload callback at 800 both reported 59 ore, 7 coal, 5 ingots, cook 168,
+  80 wheat with total age 11, marker 7 and powered circuit. Status at 500
+  and 642 reported zero full or ticking chunks in the sample. At 820 cooking
+  reached 186. Switching off at 820 produced repeater output at 828.
+- SY06 — Clean shutdown while active at tick 981 saved cook 147, 58 ore,
+  7 coal, 6 ingots, 7 amethyst shards, both switches off and 80 wheat with
+  total age 12. On restart, tick 297 reported no request and no loaded chunk.
+  First load at 301 matched the saved snapshot. Shipyard rain remained false
+  while overworld rain was true. Release at 328 unloaded at 329.
+- Regression checks — Before explicitly marking the chunk unsaved, partial
+  cooking progress regressed from 159 to 140 on reload. Startup also inherited
+  rain intensity until the level-local reset was added. Both fixes were
+  exercised above. Crop measurements compare count and summed age.
+- Each dedicated run started a new JVM. Same-process integrated world switches
+  and a graphical client were outside the dedicated-server run. The observer
+  was a local 1.19.4 protocol client in the overworld.
+- All three built-in reviewer calls failed before task execution. Used separate
+  self-reviews of isolation, command access, tick gates, ticket ownership and
+  snapshot comparisons. Gradle verification covers core tests, Fabric ticket
+  tests and both Fabric source sets.

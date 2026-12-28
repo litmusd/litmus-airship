@@ -29,16 +29,33 @@ public final class ShipyardLevel {
 
     public static void check(MinecraftServer server) {
         try {
-            LitmusAirshipMod.LOGGER.info(
-                    "Shipyard resolved {}", resolve(server).dimension().location());
+            var level = resolve(server);
+            // Initial intensity can reflect shared world data even without a sky light cycle.
+            // Only change the level-local interpolation fields, never the shared weather timers.
+            level.setRainLevel(0);
+            level.setThunderLevel(0);
+            LitmusAirshipMod.LOGGER.info("Shipyard resolved {}", level.dimension().location());
         } catch (IllegalStateException unavailable) {
             LitmusAirshipMod.LOGGER.error(unavailable.getMessage());
         }
     }
 
     public static void inspectLoaded(ServerLevel level, LevelChunk chunk) {
+        observe(level, chunk, "load");
+    }
+
+    public static void inspectUnloaded(ServerLevel level, LevelChunk chunk) {
+        observe(level, chunk, "unload");
+    }
+
+    private static void observe(ServerLevel level, LevelChunk chunk, String event) {
         if (level.dimension() == KEY && chunk.getPos().toLong() == 0) {
-            LitmusAirshipMod.LOGGER.info("Shipyard {}", inspect(chunk));
+            LitmusAirshipMod.LOGGER.info(
+                    "Shipyard {} tick={} {} {}",
+                    event,
+                    level.getServer().getTickCount(),
+                    inspect(chunk),
+                    ShipyardFixture.snapshot(level, chunk));
         }
     }
 

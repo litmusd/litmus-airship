@@ -35,7 +35,14 @@ public final class ShipyardProbe extends SavedData {
                         active -> {
                             var source = level.getChunkSource();
                             if (active) source.addRegionTicket(TICKET, TARGET, 2, TARGET);
-                            else source.removeRegionTicket(TICKET, TARGET, 2, TARGET);
+                            else {
+                                // Furnace cook progress can change without a block-state or
+                                // inventory change.
+                                // Save the current partial recipe before dropping the last ticket.
+                                LevelChunk chunk = loaded();
+                                if (chunk != null) chunk.setUnsaved(true);
+                                source.removeRegionTicket(TICKET, TARGET, 2, TARGET);
+                            }
                         });
     }
 

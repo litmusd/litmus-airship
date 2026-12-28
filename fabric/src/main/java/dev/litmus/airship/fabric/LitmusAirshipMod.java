@@ -22,6 +22,7 @@ public final class LitmusAirshipMod implements ModInitializer {
             ShipyardProbe.register();
             ServerLifecycleEvents.SERVER_STARTED.register(ShipyardLevel::check);
             ServerChunkEvents.CHUNK_LOAD.register(ShipyardLevel::inspectLoaded);
+            ServerChunkEvents.CHUNK_UNLOAD.register(ShipyardLevel::inspectUnloaded);
         }
     }
 }
