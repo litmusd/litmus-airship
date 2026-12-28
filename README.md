@@ -4,6 +4,13 @@ Lightweight Fabric 1.19.4 airship mobile-base mod designed for large multiplayer
 
 Architecture follows **Route B**: a dedicated server-side void Shipyard dimension, an independent client-side local chunk store and camera-relative renderer, continuous 360-degree yaw kinematics (`SE(2) x R`, no pitch/roll or general rigid-body physics), and local-frame entity attachment.
 
+## Download from Forgejo
+
+Open **Actions → Build Fabric mod** and select a successful run on `main`.
+Download `litmus-airship-fabric` under **Artifacts**, extract the ZIP and put the
+JAR in your Fabric 1.19.4 instance’s `mods/` folder alongside Fabric API.
+See the [client probe instructions](docs/client-rendering.md#reproduce-the-cached-deck) to enable `/airprobe`.
+
 ## Toolchain
 
 - Minecraft `1.19.4` (Mojang official mappings)
