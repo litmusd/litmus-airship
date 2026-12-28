@@ -1,0 +1,8 @@
+# Phase 0A core execution
+
+Pure Java 17. Each stage gets tests first, independent review, and
+`./gradlew :core:test :fabric:build` before focused commits of up to seven files.
+
+| Stage | Decision and verification |
+| --- | --- |
+| Math | T01–03 and invalid inputs passed. At 30 million blocks the cardinal case uses 1e-9, additional arbitrary rotations allow half a world-coordinate ULP plus arithmetic rounding. |
