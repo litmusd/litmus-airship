@@ -1,6 +1,6 @@
 # Core Math, Kinematics, SAT & Section Broadphase Spec (`core/`)
 
-- **Status**: Draft for Review (Phase 0A-1)
+- **Status**: Implemented in :core (Phase 0A-1)
 - **Module**: `:core` (`dev.litmus.airship.core`)
 - **Constitution**: Must satisfy all rules in [constitution.md](constitution.md)
 
@@ -117,7 +117,7 @@ Exact transform equations:
   - Half-extents: `hx_w = |c| * hx + |s| * hz`, `hy_w = hy`, `hz_w = |s| * hx + |c| * hz` (exact without transforming 8 corners).
 - Swept world AABB over a step from `startPose` to `endPose` with signed angular step `deltaYaw` and ship max horizontal radius `rMax`:
   - Take `union(aabbAtStart, aabbAtEnd)`.
-  - Expand `X` and `Z` by half-angle rotational sagitta margin `m = 2.0 * rMax * sin(abs(deltaYaw) / 4.0)^2` (never `1 - cos` to avoid catastrophic cancellation at small angles) plus `BROADPHASE_MARGIN`.
+  - Expand `X` and `Z` by half-angle rotational sagitta margin `m = 2.0 * rMax * sin(abs(deltaYaw) / 4.0)^2` (never `1 - cos` to avoid catastrophic cancellation at small angles) plus `BROADPHASE_MARGIN`. Expand Y by `BROADPHASE_MARGIN` as well. For steps exceeding one revolution use a full diameter as the rotational margin.
 
 ## 6. `O(1)` Incremental Ship Stats & Performance Policy (`dev.litmus.airship.core.stats`)
 
@@ -128,18 +128,18 @@ Exact transform equations:
   - `evaluate(ShipPropulsionStats stats, double currentY, double rMax, boolean hasFuelOrFuelFree)` → `ShipPerformanceEnvelope(boolean canLiftOff, double maxAltitude, double maxLinearSpeed, double maxYawRate, double overloadDescentSpeed)`.
 - Includes one clean reference implementation `DefaultShipPerformancePolicy` (configurable weights/caps, `0` descent speed when `totalLift >= totalMass && currentY <= maxAltitude`, bounded safe descent speed when overloaded or above ceiling, emergency low crawl speed when `hasFuelOrFuelFree == false`, all speed caps clamped under `RimSpeedLimiter`).
 
-## 7. Class & File Structure Blueprint (For Pre-Code Review)
+## 7. Class & File Structure
 
-Planned layout under `core/src/main/java/dev/litmus/airship/core/`:
+Layout under `core/src/main/java/dev/litmus/airship/core/`:
 
-| Package | Planned Types | Responsibility |
+| Package | Types | Responsibility |
 | :--- | :--- | :--- |
 | `math` | `WorldPos`, `LocalPos`, `StoragePos`, `BlockPos3i`, `ShipBlockRef`, `WorldVec`, `LocalVec`, `WorldVel`, `LocalVel`, `Aabb3d`, `ShipTolerances`, `ShipPose`, `ShipTransform2D` | Strong-typed coordinates/vectors, `SE(2) x R` transforms, yaw wrap/lerp, render angle sign |
 | `kinematics` | `RimSpeedLimiter`, `ShipMotionTick`, `VelocityTransfer` | Outer-rim speed clamping, substep count, instantaneous release & boarding velocities |
 | `collision` | `OrientedBox2D`, `Sat5Axis`, `SatResult`, `MultiBoxResolver`, `ResolutionResult`, `SectionOccupancyBitmap`, `SectionBroadphase` | 5-axis OBB-vs-AABB SAT, fixed-order multi-box resolution, `long[64]` section cache & swept broadphase |
 | `stats` | `BlockPhysicalProps`, `ShipPropulsionStats`, `IncrementalShipStats`, `ShipPerformancePolicy`, `ShipPerformanceEnvelope`, `DefaultShipPerformancePolicy` | `O(1)` incremental mass/lift/thrust tracking & performance envelope evaluation |
 
-Planned commit split (each `<= 7` files, tests bundled with implementation):
+Implementation stages (split into commits of up to seven files with related tests):
 1. `math` core types + `ShipPose` / `ShipTransform2D` + golden numerical tests.
 2. `kinematics` (`RimSpeedLimiter`, `ShipMotionTick`, `VelocityTransfer`) + tests.
 3. `collision` (5-axis SAT + `MultiBoxResolver` + `SectionOccupancyBitmap` + `SectionBroadphase`) + tests.
@@ -152,7 +152,7 @@ All tests live in `core/src/test/java` and must pass via `./gradlew :core:test`:
 | ID | Case | Acceptance Criterion |
 | :--- | :--- | :--- |
 | `T01` | $10^7$-tick continuous rotation drift | Stationary entity `LocalPos` remains bit-for-bit identical across $10^7$ pose updates; `toLocal(toWorld(q))` stays within `1e-11` at `r = 128` |
-| `T02` | Origin vs 30,000,000-block parity | Relative world offsets `toWorld(q) - pose.origin` at `(0, 64, 0)` and `(30_000_000, 64, -30_000_000)` agree within `1e-9`; camera-relative double subtraction preserves local precision |
+| `T02` | Origin vs 30,000,000-block parity | Relative world offsets `toWorld(q) - pose.origin` at `(0, 64, 0)` and `(30_000_000, 64, -30_000_000)` agree within `1e-9` for the cardinal golden case (additional arbitrary rotations allow half a world-coordinate ULP plus arithmetic rounding); camera-relative double subtraction preserves local precision |
 | `T03` | `±pi` wrap & render sign golden table | `0° / 90° / 180° / 270° / 359° -> 1°`: `toWorld(0,0,1)` matches `(0,0,1)`, `(-1,0,0)`, `(0,0,-1)`, `(1,0,0)`; `lerpYaw(359°, 1°, 0.5) == 0°`; `renderRotateYRadians(yaw) == -yaw` |
 | `T04` | Hard-stop jump-off (no chord slingshot) | Ship moving fast on tick `t-1` stops completely on tick `t` (`V_end = 0, omega_end = 0`): `VelocityTransfer.releaseVelocity` equals `R_end * vLocal` with zero residual ship velocity |
 | `T05` | Boarding/release velocity round-trip | At arbitrary `V, omega, yaw, q`, `boardingLocalVelocity(releaseWorldVelocity(vLocal))` recovers `vLocal` within `1e-12` |

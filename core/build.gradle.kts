@@ -13,4 +13,5 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    inputs.dir("src/main/java") // ArchitectureTest reads source files directly.
 }
