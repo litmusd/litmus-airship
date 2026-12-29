@@ -1,0 +1,94 @@
+# Phase 0A-5 — Live Shipyard updates and unloading
+
+**Status** — Proposed development experiment for Fabric 1.19.4. Implementation and runtime verification are pending.
+
+**First visual checkpoint** — Start the [synchronized deck](ship-sync.md) in a disposable world and run its orbit. Change one interior stone block to gold in the Shipyard. The moving deck should show gold on the first draw after the update arrives. The ship UUID and motion clock stay unchanged. Only one section rebuilds and the server sends no second snapshot.
+
+Follow the [constitution](constitution.md), [Shipyard readiness rules](shipyard.md) and [rendering contract](client-rendering.md). Keep this experiment standalone, development-only and compatible with the vanilla renderer without Carpet. Packaged probe access is a separate change. Defer player interaction, collision, arbitrary hull sizes, fluid simulation, block entity rendering and propagated lighting.
+
+## 1. Capture the final state of each tick
+
+Reuse the permission-3 commands, ticket, anchor and orbit from Phase 0A-4. The server owns one run and one mutable fixture. Keep the initial marked deck. Include local X and Z in [-8, 7] and Y in [0, 3] so the deck has three layers of workspace above it. These 1,024 cells fit inside the existing loaded target chunk and span four signed local sections. Only the server maps local coordinates to storage.
+
+At the end of each ready Shipyard tick, including before motion starts and while nobody is watching, read the bounded volume once for the run. Compare with the last published image. This small fixed scan catches command and vanilla simulation changes without a new Mixin. It costs 1,024 reads per tick independent of viewer count. Measure that cost separately. Larger ships will need change notifications.
+
+- Read only the already loaded chunk. Never request terrain to capture blocks or determine interest. On ticket release, loss of readiness or shutdown, stop the run using the existing cleanup path.
+- Capture into temporary storage. Publish only after validating the entire image. Coalesce each cell to its final state. A → B → A in one tick produces no traffic or revision change.
+- Start geometry revision at zero and advance once per nonempty batch, independently of motion ticks. Keep updating the authoritative image without viewers. Never read client data back into the simulation.
+- Resolve new subscriptions after capture. Send each entering viewer one current image and pose. Send existing viewers at most one geometry batch for that tick. Never send the same change twice to a new viewer. Continue the existing motion stream independently.
+
+## 2. Ordered geometry messages
+
+Keep the immutable v1 packet layouts intact. Use separate development channels for mutable geometry. Require support for both new channels and the existing pose and stop channels before subscribing. Refuse incompatible clients with an actionable message. Do not silently show them a frozen ship.
+
+| Channel | Payload in network byte order |
+| --- | --- |
+| `sync_start_v2` | Run UUID, v1 pose sample, nonnegative signed 64-bit revision, 1,024 one-byte palette IDs |
+| `sync_delta_v2` | Run UUID, signed 64-bit base and next revisions, unsigned 16-bit count, then count pairs of unsigned 16-bit cell index and one-byte palette ID |
+| `sync_pose_v1`, `sync_stop_v1` | Unchanged [pose and stop formats](ship-sync.md) |
+
+Index cells as `(y * 16 + z + 8) * 16 + x + 8`. Indices 0–255 preserve the deck order. Require strictly increasing unique indices in [0, 1023], count in [1, 1024] and next = base + 1 without overflow. Start is 1,088 bytes. A delta is 34 + 3 × count bytes, including 37 bytes for one change. Validate lengths before allocation. Reject trailing bytes, unknown states and invalid poses. No registry IDs, storage positions or NBT cross the wire.
+
+Keep palette IDs 0–3 unchanged. Add air at 4 and gold block at 5. Before implementing simulation support, record the verified state table here, including facing and powered, lit or extended properties needed by the fixtures. Use explicit stable IDs and bidirectional tests. Never substitute air for an unsupported block.
+
+Apply decoded immutable messages in order on the client thread, scoped to the same connection and level. Validate the full batch before mutation. Ignore foreign UUIDs, duplicate starts for an active run and revisions already applied. A delta cannot create a scene. If an active stream has a revision gap or malformed geometry, discard the stale scene, report the reason and ignore deltas until a valid bootstrap. Provide `/litmus_airship sync resync` to request a fresh stop/start pair for the calling eligible viewer without restarting the run. Keep recovery explicit for this probe.
+
+## 3. Rendering and eviction
+
+Populate all four sections on start, including empty ones. Cells outside the fixture in those sections are known air. Other sections remain absent. Apply changed cells through `ShipyardClientChunkStore.edit`, drain dirty sections once before drawing, and reuse the existing one-block neighbor halo. Multiple edits to one section before a frame cause at most one rebuild. An emptied section releases its mesh but remains addressable for later edits.
+
+Keep motion interpolation independent of geometry revision. Reuse one sampled pose for every draw pass. Resource reload rebuilds retained data without requesting a snapshot. Never write to the overworld or vanilla client chunk cache.
+
+Separate enrollment from visibility. Start enrolls its initiator. Watch enrolls another eligible overworld player idempotently. Evaluate squared 3D distance from player feet to the authoritative world pivot once per server tick.
+
+| Transition | Proposed behavior |
+| --- | --- |
+| Enrolled, outside → distance ≤ 64 blocks | Bootstrap once with the latest revision and current pose. |
+| Visible → distance ≥ 80 blocks | Send one stop, cease geometry and pose delivery, release all four sections and GPU buffers. Retain enrollment. |
+| Between 64 and 80 blocks | Preserve previous visibility to prevent repeated loading near the boundary. |
+| Disconnect, respawn or change dimension | Remove enrollment. Close client resources and discard old queued work. Never send on a disconnected connection. Require watch after return. |
+| Operator stop or ticket release | End all subscriptions and clear enrollment. A subsequent start gets a fresh UUID. |
+
+The whole small fixture enters and leaves together. Per-section distance selection for large hulls is deferred. Motion within the visible range never triggers geometry traffic.
+
+## 4. Vanilla simulation experiment
+
+Use real server-side changes in the disposable Shipyard. Validate a redstone lamp toggled by an adjacent redstone block, then a horizontal piston pushing a gold block into air. Keep the mechanism, power source and destination inside the fixture with room to extend. Verify vanilla tick timing directly before fixing additional palette IDs.
+
+- Render the lamp's actual lit and unlit models. The existing synthetic light level remains unchanged.
+- For a temporary moving piston state, retain the last complete image until the mechanism settles. Continue poses. Publish the settled base, head, source and destination together. Defer new bootstraps during this interval. No piston animation or block entity payload is required.
+- If movement persists for more than 20 consecutive ticks, or another unsupported state appears, fail visibly and stop the run. Refuse invalid initial captures. Report the local cell and state so the operator can repair the fixture. Never publish partial geometry.
+
+## 5. Implementation sequence and ownership
+
+Use the existing Fabric source split. Proposed classes below are relative to the Fabric package. No core dependencies on Minecraft, new production dependencies or Mixin hooks are planned.
+
+| Stage | Responsibility and exit condition |
+| --- | --- |
+| 5a | Server `shipyard/SyncDeckFixture` and `shipyard/SyncRun` capture bounded images and compute final-state changes. Test signed coordinates, no-ops and ticking while stationary. |
+| 5b | Common `sync/ShipUpdateCodec` and `sync/DeckPalette` define validated images and deltas. Server `shipyard/ShipSyncProbe` publishes ordered batches and handles resync. Test golden bytes and invalid input first. |
+| 5c | Client `client/render/ShipSyncSession` applies revisions through the existing store and manager. Demonstrate the first visual checkpoint and seam edits before adding mechanisms. |
+| 5d | Extend fixture validation and palette after the lamp and piston experiments. Record observed states and timing in this spec. |
+| 5e | Server `shipyard/SyncRun` tracks per-viewer eligibility. Client session cleanup handles exit and re-entry. Verify resource ownership across repeated transitions. |
+
+## 6. Acceptance and evidence
+
+Run `./gradlew :core:test :fabric:build` and repeat the [development server and client setup](../docs/ship-sync.md) without Carpet. In a fresh disposable world use `probe activate`, wait for readiness, then use `sync create`, `sync start` and `sync run` under `/litmus_airship`. With the spectator viewing the deck from above, run the following in sequence, observing each change before continuing.
+
+```mcfunction
+/execute in litmus_airship:shipyard run setblock 4 128 4 minecraft:gold_block
+/execute in litmus_airship:shipyard run setblock 4 128 4 minecraft:air
+/execute in litmus_airship:shipyard run setblock 4 128 4 minecraft:stone
+```
+
+| ID | Exercise | Required observation |
+| --- | --- | --- |
+| SU01 | Perform the three interior edits above during motion. | Local (-4, 0, -4) shows gold, a hole, then stone. Each edit sends one 37-byte delta and rebuilds one section. No new snapshot or pose reset. |
+| SU02 | Write repeatedly within one tick, revert a cell, then change two cells in one section. | Reverted cell omitted. Two final changes produce one 40-byte batch and one rebuild. No net change produces none. |
+| SU03 | Edit local (-1, 0, 4), then (-1, 0, -1) in separate frames. Empty and refill one section. | Two then four sections invalidated. No stale seam faces, lost edits or leaked buffers. |
+| SU04 | Test wrong UUID, duplicate, stale, truncated, unsorted, oversized, unknown palette and skipped revision inputs. | No partial application or rewind. Resync restores the latest image without disturbing other viewers. |
+| SU05 | Toggle the lamp and extend and retract the piston. Introduce an unsupported block and simulate timeout. | Settled states match server observations. No transient hole, partial push or silent substitution. Invalid fixtures stop with a diagnostic. |
+| SU06 | Cross 64 and 80 blocks repeatedly, including exact boundaries. Edit while away. Join a second viewer mid-turn. | One bootstrap per entry, zero traffic while outside, current geometry on return, independent viewer counters and zero live buffers after exit. |
+| SU07 | Run 360 motion ticks and 1,000 visible frames without edits or range crossings. Reload resources, disconnect, switch worlds and release the ticket. | No additional geometry traffic, builds or uploads during motion. Reload uses retained data. Each teardown clears resources and rejects stale work. |
+
+Record environment, commands, screenshots, server capture times, revisions, per-viewer payload counts and bytes, affected section keys, builds, uploads and live buffers in `docs/ship-updates.md` during implementation. Separate unit evidence from real-client observations. Close Phase 0A only after SU01–07 pass. Phase 0B then owns walking and collision on the moving deck.

@@ -39,6 +39,7 @@ See the [client probe instructions](docs/client-rendering.md#reproduce-the-cache
 - Phase 0A-2 [Shipyard void dimension spike](specs/shipyard.md)
 - Phase 0A-3 [Client rendering spike](specs/client-rendering.md)
 - Phase 0A-4 [Shipyard snapshot and pose synchronization](specs/ship-sync.md)
+- Phase 0A-5 [Live Shipyard updates and unloading](specs/ship-updates.md)
 - High-level Architecture & Roadmap (Outline): `litmus技术文档 / 自研轻量化飞艇模组（Fabric 1.19.4）架构设计与实施计划`
 
 ## License
