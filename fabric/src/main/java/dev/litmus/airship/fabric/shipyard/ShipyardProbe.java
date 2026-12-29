@@ -5,6 +5,10 @@ import dev.litmus.airship.fabric.LitmusAirshipMod;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.nbt.CompoundTag;
@@ -24,6 +28,7 @@ public final class ShipyardProbe extends SavedData {
             TicketType.create("litmus_probe", Comparator.comparingLong(ChunkPos::toLong));
     private final ShipyardActivation activation;
     private final ServerLevel level;
+    final ShipSyncProbe sync = new ShipSyncProbe();
     private Boolean expectedOutput;
     private int triggered;
     private long proximityBypasses;
@@ -36,6 +41,7 @@ public final class ShipyardProbe extends SavedData {
                             var source = level.getChunkSource();
                             if (active) source.addRegionTicket(TICKET, TARGET, 2, TARGET);
                             else {
+                                sync.stop();
                                 // Furnace cook progress can change without a block-state or
                                 // inventory change.
                                 // Save the current partial recipe before dropping the last ticket.
@@ -59,7 +65,7 @@ public final class ShipyardProbe extends SavedData {
         return level.dimension() != ShipyardLevel.KEY;
     }
 
-    private static ShipyardProbe of(ServerLevel level) {
+    static ShipyardProbe of(ServerLevel level) {
         return level.getDataStorage()
                 .computeIfAbsent(
                         tag -> new ShipyardProbe(level),
@@ -82,11 +88,22 @@ public final class ShipyardProbe extends SavedData {
                                 Commands.literal(action)
                                         .executes(ctx -> execute(ctx.getSource(), action)));
                     }
+                    var commands = Commands.literal("sync");
+                    for (String action : new String[]{"create", "start", "run", "watch", "stop", "status"})
+                        commands.then(Commands.literal(action)
+                                .executes(ctx -> ShipSyncProbe.execute(ctx.getSource(), action)));
                     dispatcher.register(
                             Commands.literal("litmus_airship")
                                     .requires(src -> src.hasPermission(3))
-                                    .then(probe));
+                                    .then(probe).then(commands));
                 });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            var level = server.getLevel(ShipyardLevel.KEY);
+            if (level != null) of(level).sync.disconnect(handler.player);
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((old, next, alive) -> removeViewer(old));
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(
+                (player, from, to) -> removeViewer(player));
         ServerTickEvents.END_WORLD_TICK.register(
                 level -> {
                     if (level.dimension() == ShipyardLevel.KEY) of(level).observe();
@@ -108,6 +125,20 @@ public final class ShipyardProbe extends SavedData {
             source.sendFailure(Component.literal(error.getMessage()));
             return 0;
         }
+    }
+
+    private static void removeViewer(ServerPlayer player) {
+        var level = player.getServer().getLevel(ShipyardLevel.KEY);
+        if (level != null) of(level).sync.remove(player);
+    }
+
+    boolean ready() {
+        return activation.requested() && loaded() != null && ticking();
+    }
+
+    LevelChunk readyChunk() {
+        if (!ready()) throw new IllegalStateException("Activate the probe and wait for ticking readiness");
+        return loaded();
     }
 
     private LevelChunk loaded() {
@@ -146,6 +177,7 @@ public final class ShipyardProbe extends SavedData {
         if (!activation.requested()) return;
         // Region tickets do not count as players or persistent forced chunks.
         level.resetEmptyTime();
+        sync.tick(this);
         if (expectedOutput == null) return;
         var chunk = loaded();
         int tick = level.getServer().getTickCount();
