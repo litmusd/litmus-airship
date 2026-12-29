@@ -1,6 +1,6 @@
 # Phase 0A-4 — Shipyard snapshot and pose synchronization
 
-**Status** — Proposed development experiment for Fabric 1.19.4. Runtime verification is outstanding.
+**Status** — Implemented development experiment for Fabric 1.19.4. See [SS01–06 evidence and screenshots](../docs/ship-sync.md).
 
 **First visual checkpoint** — A player in the overworld sees a stationary marked deck read from the dedicated server's Shipyard. Change a marker on the server before capture and confirm the client displays that change with the synthetic deck disabled. Then enable continuous server motion without sending the geometry again.
 
@@ -36,7 +36,7 @@ Use ordered Fabric play payloads from server to client under `litmus_airship`. C
 
 Use big-endian primitives, UUID most significant long first. A pose sample contains a nonnegative signed 64-bit motion tick followed by four finite binary64 values (world X, Y, Z and yaw in radians). Payload sizes excluding channel framing are 312, 56 and 16 bytes respectively. Palette indices 0–3 mean stone, yellow concrete, red concrete and blue concrete in that order. Use stone for the surface, yellow for the arrow, red for the corner and blue for the capture test. Byte offset within the deck is `(z + 8) * 16 + x + 8`. No storage positions, runtime registry IDs, NBT or client-authored poses cross the wire.
 
-Reject truncation, extra bytes, invalid samples and unknown palette entries before mutation. Count and report rejected messages. Ignore duplicate starts for the active UUID, mismatched poses or stops, and ticks no newer than the last accepted tick. Never create a ship from a pose. Decode into immutable values before leaving the network callback. Apply in receive order on the client thread, discarding work from a previous connection or level.
+Reject truncation, extra bytes, invalid samples and unknown palette entries before mutation. Before applying a sample, reject absolute world coordinates above `Float.MAX_VALUE / 16` to leave headroom for camera subtraction and float rendering. Count and report rejected messages. Ignore duplicate starts for the active UUID, mismatched poses or stops, and ticks no newer than the last accepted tick. Never create a ship from a pose. Decode into immutable values before leaving the network callback. Apply in receive order on the client thread, discarding work from a previous connection or level.
 
 ## 4. Client rendering and cleanup
 
@@ -45,15 +45,15 @@ Reject truncation, extra bytes, invalid samples and unknown palette entries befo
 - Sample once per frame via `RenderShipPose` and share the result across all layers. Pose updates must never dirty sections, rebuild meshes or trigger block traffic. Keep synthetic controls and state separate. Never install blocks in the overworld or `ClientChunkCache`.
 - On resource reload rebuild from retained local data. On matching stop, disconnect or level replacement clear samples, sections and owned GPU resources. A later subscription starts cleanly. Skip rendering when the world or render context is unavailable.
 
-## 5. Proposed implementation boundaries
+## 5. Implementation boundaries
 
 Paths below are relative to the Fabric package. Keep Minecraft types out of core. Use existing lifecycle and render events. No new Mixin hooks are planned.
 
 | Stage | Owner | Responsibility |
 | --- | --- | --- |
-| 4a | Common `sync/ShipSyncCodec`, `sync/DeckSnapshot` | Define immutable messages, palette mapping, validation and golden wire tests. |
-| 4b | Server `shipyard/SyncDeckFixture`, `shipyard/ShipSyncProbe`, `LitmusAirshipMod` | Reuse level-scoped probe readiness, capture blocks, register commands, manage subscriptions and publish poses. |
-| 4c | Client `client/render/ShipSyncSession`, `LitmusAirshipClientMod` | Bind receivers to the current session, reuse the store, block view, manager and pose sampler. Verify stationary capture before exercising motion. |
+| 4a | Common `sync/ShipSyncCodec`, `sync/DeckSnapshot`, `sync/DeckPalette` | Define immutable messages, palette mapping, validation and golden wire tests. |
+| 4b | Server `shipyard/SyncDeckFixture`, `shipyard/ShipSyncProbe`, `shipyard/SyncRun`, `shipyard/ShipyardProbe` | Reuse level-scoped probe readiness, capture blocks, register commands, manage subscriptions and publish poses. |
+| 4c | Client `client/render/ShipSyncSession`, `client/render/SyncTrack`, `LitmusAirshipClientMod` | Bind receivers to the current session, reuse the store, block view, manager and pose sampler. Verify stationary capture before exercising motion. |
 
 ## 6. Acceptance and evidence
 
