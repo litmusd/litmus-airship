@@ -8,7 +8,7 @@ Follow the [constitution](constitution.md), [core math](core-math.md), [Shipyard
 
 ## 1. Fixture and operator workflow
 
-Use a fresh disposable world with development registration on both ends. Keep the packaged rendering flag and existing synthetic `/airprobe` behavior unchanged. No Carpet or sibling repository is required.
+Use a fresh disposable world with a development server and either a packaged or development client. Both clients automatically register ship synchronization. Keep the packaged rendering flag and existing synthetic `/airprobe` behavior unchanged. No Carpet or sibling repository is required.
 
 1. Run `/litmus_airship probe activate` and wait for ticking readiness. Use the existing ticket and target chunk. Skip the Phase 0A-2 `create` command in this world.
 2. Run `/litmus_airship sync create` to place a 16 × 16 solid deck with a contrasting +Z arrow and a distinct corner. Require the entire target chunk to be empty. Refuse to overwrite even a partial fixture. A failed write reports the failure and leaves synchronization inactive.

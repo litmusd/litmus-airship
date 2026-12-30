@@ -1,6 +1,12 @@
 # Live ship updates
 
-Development-only Fabric 1.19.4 experiment. Capture one loaded fixture per ready tick, publish ordered geometry independently of motion, then verify rendering, mechanisms and range transitions. No new hooks or dependencies.
+Fabric 1.19.4 experiment. Capture one loaded fixture per ready tick, publish ordered geometry independently of motion, then verify rendering, mechanisms and range transitions. No new hooks or dependencies.
+
+## Connecting from another device
+
+Download the matching Forgejo build artifact `litmus-airship-fabric`. Extract the mod JAR into the Minecraft 1.19.4 Fabric profile’s `mods` folder alongside Fabric API. Replace any older copy. Ship synchronization registers automatically without Gradle or JVM flags on the client. The optional `/airprobe` command controls a separate synthetic scene.
+
+Run the development server with `./gradlew -PwithoutCarpet :fabric:runServer` in a disposable world. Connect from the launcher using the server address. With permission level 3 or higher, follow the [fixture workflow](../specs/ship-sync.md#1-fixture-and-operator-workflow). Joining alone does not enroll a viewer. Use `/litmus_airship sync watch` for an existing run and move within 64 blocks of the pivot.
 
 ## Unit evidence
 

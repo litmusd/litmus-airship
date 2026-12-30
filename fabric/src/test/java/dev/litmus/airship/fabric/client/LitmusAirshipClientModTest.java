@@ -6,7 +6,15 @@ import org.junit.jupiter.api.Test;
 
 class LitmusAirshipClientModTest {
     @Test
-    void packagedClientsRequireExplicitOptIn() {
+    void packagedClientRegistersSyncWithoutSyntheticProbe() {
+        var registrations = new java.util.ArrayList<String>();
+        LitmusAirshipClientMod.register(false, null,
+                () -> registrations.add("sync"), () -> registrations.add("probe"));
+        assertEquals(java.util.List.of("sync"), registrations);
+    }
+
+    @Test
+    void packagedSyntheticProbeRequiresExplicitOptIn() {
         assertFalse(LitmusAirshipClientMod.probeEnabled(false, null));
         assertFalse(LitmusAirshipClientMod.probeEnabled(false, "false"));
         assertFalse(LitmusAirshipClientMod.probeEnabled(false, "1"));
