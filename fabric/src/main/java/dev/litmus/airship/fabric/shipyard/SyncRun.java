@@ -1,32 +1,92 @@
 package dev.litmus.airship.fabric.shipyard;
 
 import dev.litmus.airship.core.math.ShipTransform2D;
-import dev.litmus.airship.fabric.sync.DeckSnapshot;
+import dev.litmus.airship.fabric.sync.ShipUpdateCodec.*;
+import dev.litmus.airship.fabric.sync.ShipImage;
 import dev.litmus.airship.fabric.sync.ShipSyncCodec.*;
 
 import java.util.*;
-import java.util.function.Consumer;
+import java.util.function.ToDoubleBiFunction;
 
 /** One server-thread run. Only the motion clock advances while subscribers change. */
 final class SyncRun<V> {
-    private final UUID id = UUID.randomUUID();
-    private final Sample origin;
-    private final DeckSnapshot deck;
-    private final Map<V, Consumer<Message>> viewers = new HashMap<>();
-    private Sample current;
-    private boolean moving;
-    private long snapshots, poses;
+    static final class Geometry {
+        private ShipImage image;
+        private long revision;
 
-    SyncRun(Sample origin, DeckSnapshot deck) {
-        this.origin = current = origin;
-        this.deck = deck;
+        Geometry(ShipImage image) { this.image = image; }
+        long revision() { return revision; }
+        ShipImage image() { return image; }
+
+        List<ShipImage.Edit> publish(ShipImage next) {
+            List<ShipImage.Edit> edits = new ArrayList<>();
+            for (int i = 0; i < ShipImage.SIZE; i++)
+                if (image.get(i) != next.get(i)) edits.add(new ShipImage.Edit(i, next.get(i)));
+            if (!edits.isEmpty()) {
+                revision = Math.incrementExact(revision);
+                image = next;
+            }
+            return List.copyOf(edits);
+        }
     }
 
-    void watch(V viewer, Consumer<Message> send) {
-        if (viewers.putIfAbsent(viewer, send) == null) {
-            send.accept(new Start(id, current, deck));
-            snapshots++;
+    private final UUID id = UUID.randomUUID();
+    private final Sample origin;
+    private Geometry geometry;
+    private final Map<V, Viewer> viewers = new HashMap<>();
+    private final ToDoubleBiFunction<V, Sample> distanceSquared;
+
+    @FunctionalInterface
+    interface Delivery {
+        boolean send(Packet packet);
+    }
+
+    private static final class Viewer {
+        final Delivery delivery;
+        boolean inRange, visible;
+        long starts, deltas, bytes, poses, stops;
+
+        Viewer(Delivery delivery) { this.delivery = delivery; }
+
+        void hide(UUID id) {
+            if (!visible) return;
+            if (delivery.send(new Stop(id))) stops++;
+            visible = false;
         }
+
+        @Override public String toString() {
+            return "starts=" + starts + " deltas=" + deltas + " geometryBytes=" + bytes
+                    + " poses=" + poses + " stops=" + stops + " visible=" + visible;
+        }
+    }
+
+    private Sample current;
+    private boolean moving;
+    private int unsettled;
+    private long snapshots, poses, batches, scans, nanos;
+
+    SyncRun(Sample origin) {
+        this(origin, (viewer, pose) -> 0);
+    }
+
+    SyncRun(Sample origin, ToDoubleBiFunction<V, Sample> distanceSquared) {
+        this.distanceSquared = distanceSquared;
+        this.origin = current = origin;
+    }
+
+    void captureNanos(long elapsed) {
+        scans++;
+        nanos += elapsed;
+    }
+
+    void watch(V viewer, Delivery delivery) {
+        viewers.putIfAbsent(viewer, new Viewer(delivery));
+    }
+
+    void resync(V viewer) {
+        var state = viewers.get(viewer);
+        if (state == null || !state.visible) throw new IllegalStateException("Watch within range first");
+        state.hide(id);
     }
 
     void disconnect(V viewer) {
@@ -34,8 +94,8 @@ final class SyncRun<V> {
     }
 
     void remove(V viewer) {
-        var send = viewers.remove(viewer);
-        if (send != null) send.accept(new Stop(id));
+        var state = viewers.remove(viewer);
+        if (state != null) state.hide(id);
     }
 
     void stop() {
@@ -47,19 +107,62 @@ final class SyncRun<V> {
         moving = true;
     }
 
-    void tick() {
-        if (!moving) return;
-        long tick = current.tick() + 1;
-        double angle = 2 * Math.PI * (tick % 360) / 360;
-        current = new Sample(tick, origin.x() + 4 * Math.sin(angle), origin.y(),
-                origin.z() + 4 * (1 - Math.cos(angle)), ShipTransform2D.wrapYaw(angle));
+    void hold(String reason) {
+        if (geometry == null) throw new IllegalStateException("Invalid initial capture: " + reason);
+        if (++unsettled > 20) throw new IllegalStateException("Piston timeout: " + reason);
+        deliver(null);
+    }
+
+    void tick(ShipImage image) {
+        unsettled = 0;
+        if (geometry == null) geometry = new Geometry(image);
+        long base = geometry.revision();
+        var edits = geometry.publish(image);
+        var delta = edits.isEmpty() ? null : new Delta(id, base, geometry.revision(), edits);
+        deliver(delta);
+    }
+
+    private void deliver(Delta delta) {
+        if (moving) {
+            long tick = Math.incrementExact(current.tick());
+            double angle = 2 * Math.PI * (tick % 360) / 360;
+            current = new Sample(tick, origin.x() + 4 * Math.sin(angle), origin.y(),
+                    origin.z() + 4 * (1 - Math.cos(angle)), ShipTransform2D.wrapYaw(angle));
+        }
         var pose = new Pose(id, current);
-        for (var send : viewers.values()) send.accept(pose);
-        poses += viewers.size();
+        viewers.forEach((viewer, state) -> {
+            double d2 = distanceSquared.applyAsDouble(viewer, current);
+            state.inRange = state.inRange ? d2 < 80 * 80 : unsettled == 0 && d2 <= 64 * 64;
+            if (!state.inRange) {
+                state.hide(id);
+                return;
+            }
+            if (!state.visible) {
+                if (unsettled > 0) return;
+                if (!state.delivery.send(new Bootstrap(id, current, geometry.revision(), geometry.image()))) return;
+                state.visible = true;
+                state.starts++;
+                state.bytes += 1088;
+                snapshots++;
+                return;
+            }
+            if (delta != null) {
+                if (!state.delivery.send(delta)) return;
+                state.deltas++;
+                state.bytes += 34 + 3L * delta.edits().size();
+                batches++;
+            }
+            if (moving && state.delivery.send(pose)) {
+                state.poses++;
+                poses++;
+            }
+        });
     }
 
     String status() {
         return "ship=" + id + " " + current + " moving=" + moving + " viewers=" + viewers.size()
-                + " snapshots=" + snapshots + " poses=" + poses;
+                + " snapshots=" + snapshots + " poses=" + poses + " revision=" + (geometry == null ? "pending" : geometry.revision())
+                + " batches=" + batches + " scans=" + scans + " meanNs=" + nanos / Math.max(1, scans)
+                + " subscriptions=" + viewers;
     }
 }

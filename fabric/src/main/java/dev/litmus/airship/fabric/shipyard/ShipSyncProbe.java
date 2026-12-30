@@ -1,7 +1,8 @@
 package dev.litmus.airship.fabric.shipyard;
 
 import dev.litmus.airship.fabric.LitmusAirshipMod;
-import dev.litmus.airship.fabric.sync.ShipSyncCodec;
+import dev.litmus.airship.fabric.sync.ShipUpdateCodec;
+import dev.litmus.airship.fabric.sync.ShipUpdateCodec.*;
 import dev.litmus.airship.fabric.sync.ShipSyncCodec.*;
 
 import net.fabricmc.fabric.api.networking.v1.*;
@@ -14,15 +15,16 @@ import net.minecraft.world.level.Level;
 final class ShipSyncProbe {
     private SyncRun<ServerPlayer> active;
 
-    private static ResourceLocation channel(Kind kind) {
+    private static ResourceLocation channel(Channel kind) {
         return new ResourceLocation(LitmusAirshipMod.MOD_ID, kind.path);
     }
 
-    private static void send(ServerPlayer player, Message message) {
-        if (player.hasDisconnected()) return;
+    private static boolean send(ServerPlayer player, Packet message) {
+        if (player.hasDisconnected() || !player.connection.isAcceptingMessages()) return false;
         var buffer = PacketByteBufs.create();
-        buffer.writeBytes(ShipSyncCodec.encode(message));
-        ServerPlayNetworking.send(player, channel(message.kind()), buffer);
+        buffer.writeBytes(ShipUpdateCodec.encode(message));
+        ServerPlayNetworking.send(player, channel(message.channel()), buffer);
+        return true;
     }
 
     static int execute(CommandSourceStack source, String action) {
@@ -41,20 +43,22 @@ final class ShipSyncProbe {
                     yard.readyChunk();
                     sync.requireRun().run();
                 }
-                case "start", "watch" -> {
-                    var chunk = yard.readyChunk();
+                case "start", "watch", "resync" -> {
+                    yard.readyChunk();
                     if (!(source.getEntity() instanceof ServerPlayer player)
                             || player.level.dimension() != Level.OVERWORLD)
                         throw new IllegalStateException("Requires an overworld player");
-                    for (Kind kind : Kind.values())
+                    for (Channel kind : Channel.values())
                         if (!ServerPlayNetworking.canSend(player, channel(kind)))
-                            throw new IllegalStateException("Client lacks " + kind.path);
+                            throw new IllegalStateException("Update the development client, missing " + kind.path);
                     if (action.equals("start")) {
                         if (sync.active != null) throw new IllegalStateException("Already started");
                         var origin = new Sample(0, player.getX(), player.getY() + 8, player.getZ(), 0);
-                        sync.active = new SyncRun<>(origin, SyncDeckFixture.capture(chunk));
+                        sync.active = new SyncRun<>(origin, (viewer, pose) ->
+                                viewer.distanceToSqr(pose.x(), pose.y(), pose.z()));
                     }
-                    sync.requireRun().watch(player, message -> send(player, message));
+                    if (action.equals("resync")) sync.requireRun().resync(player);
+                    else sync.requireRun().watch(player, message -> send(player, message));
                 }
                 default -> throw new IllegalArgumentException(action);
             }
@@ -83,7 +87,19 @@ final class ShipSyncProbe {
     void tick(ShipyardProbe yard) {
         if (active == null) return;
         if (!yard.ready()) stop();
-        else active.tick();
+        else try {
+            long start = System.nanoTime();
+            var capture = SyncDeckFixture.scan(yard.readyChunk());
+            active.captureNanos(System.nanoTime() - start);
+            if (capture.moving() == null) active.tick(capture.image());
+            else active.hold(capture.moving());
+        } catch (IllegalStateException | ArithmeticException failure) {
+            String reason = "Sync stopped: " + failure.getMessage();
+            LitmusAirshipMod.LOGGER.error(reason);
+            yard.readyChunk().getLevel().getServer().getPlayerList()
+                    .broadcastSystemMessage(Component.literal(reason), false);
+            stop();
+        }
     }
 
     void stop() {
