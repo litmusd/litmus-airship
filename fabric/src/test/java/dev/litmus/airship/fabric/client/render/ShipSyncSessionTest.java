@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import dev.litmus.airship.fabric.sync.*;
 import dev.litmus.airship.fabric.sync.ShipSyncCodec.*;
+import dev.litmus.airship.fabric.sync.ShipUpdateCodec.Bootstrap;
+import dev.litmus.airship.fabric.sync.ShipUpdateCodec.Delta;
+import java.util.List;
 import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.Test;
 import java.util.UUID;
@@ -40,17 +42,27 @@ class ShipSyncSessionTest {
     @Test
     void scene() {
         SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
-        byte[] cells = new byte[256];
+        net.minecraft.server.Bootstrap.bootStrap();
+        byte[] cells = new byte[1024];
+        java.util.Arrays.fill(cells, 256, 1024, (byte) 4);
         cells[0] = 3;
         cells[7 * 16 + 8] = 1;
         cells[8 * 16 + 7] = 2;
-        var data = ShipSyncSession.store(new Start(id, sample(0), new DeckSnapshot(cells)));
+        var data = ShipSyncSession.store(new Bootstrap(id, sample(0), 0, new ShipImage(cells)));
         assertEquals(4, data.drainDirty().size());
         for (int i = 0; i < 256; i++)
             assertSame(DeckPalette.state(cells[i]), data.read(id, i%16-8, 0, i/16-8).orElseThrow());
         assertSame(Blocks.AIR.defaultBlockState(), data.read(id, 0, 1, 0).orElseThrow());
         assertTrue(data.read(id, 16, 0, 0).isEmpty());
+        data.edit(id, -1, 0, 4, DeckPalette.state(5));
+        assertEquals(2, data.drainDirty().size());
+        data.edit(id, -1, 0, -1, DeckPalette.state(5));
+        assertEquals(4, data.drainDirty().size());
+        for (int x = -8; x < 0; x++)
+            for (int z = -8; z < 0; z++) data.edit(id, x, 0, z, DeckPalette.state(4));
+        assertSame(DeckPalette.state(4), data.read(id, -1, 0, -1).orElseThrow());
+        data.edit(id, -1, 0, -1, DeckPalette.state(5));
+        assertSame(DeckPalette.state(5), data.read(id, -1, 0, -1).orElseThrow());
     }
 
     @Test
@@ -65,24 +77,40 @@ class ShipSyncSessionTest {
     @Test
     void lifecycle() {
         SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        net.minecraft.server.Bootstrap.bootStrap();
         if (!com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread())
             com.mojang.blaze3d.systems.RenderSystem.initRenderThread();
         var session = new ShipSyncSession();
-        var deck = new DeckSnapshot(new byte[256]);
-        var start = new Start(id, sample(0), deck);
+        var deck = new ShipImage(new byte[1024]);
+        var start = new Bootstrap(id, sample(0), 0, deck);
         session.accept(new Pose(id, sample(1)));
         assertNull(session.activeId());
         session.accept(start);
-        session.accept(new Start(id, sample(9), deck));
+        session.accept(new Bootstrap(id, sample(9), 0, deck));
         session.accept(new Stop(other));
         var huge = new Sample(1, Double.MAX_VALUE, 0, 0, 0);
         session.accept(new Pose(id, huge));
-        session.accept(new Start(other, huge, deck));
+        session.accept(new Bootstrap(other, huge, 0, deck));
         assertEquals(id, session.activeId());
-        assertEquals(2, session.rejections());
+        assertEquals(1, session.rejections());
+        var edits = List.of(new ShipImage.Edit(512, 5));
+        session.accept(new Delta(other, 0, 1, edits));
+        assertEquals(0, session.revision());
+        session.accept(new Delta(id, 0, 1, edits));
+        session.accept(new Delta(id, 0, 1, edits));
+        session.accept(start);
+        assertEquals(1, session.revision());
+        session.accept(new Delta(id, 2, 3, edits));
+        assertNull(session.activeId());
+        session.accept(new Delta(id, 1, 2, edits));
+        assertNull(session.activeId());
+        session.accept(start);
         session.reload();
-        session.accept(new Start(other, sample(1), deck));
+        session.accept(new Bootstrap(other, sample(1), 0, deck));
+        assertEquals(id, session.activeId());
+        session.accept(new Bootstrap(id, huge, 0, deck));
+        assertNull(session.activeId());
+        session.accept(new Bootstrap(other, sample(1), 0, deck));
         assertEquals(other, session.activeId());
         session.accept(new Stop(other));
         session.accept(new Stop(other));

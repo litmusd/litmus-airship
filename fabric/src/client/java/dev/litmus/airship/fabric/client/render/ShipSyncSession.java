@@ -1,6 +1,8 @@
 package dev.litmus.airship.fabric.client.render;
 
 import dev.litmus.airship.core.math.WorldPos;
+import dev.litmus.airship.fabric.sync.ShipUpdateCodec.*;
+import java.util.UUID;
 import dev.litmus.airship.fabric.LitmusAirshipMod;
 import dev.litmus.airship.fabric.client.storage.ShipyardClientChunkStore;
 import dev.litmus.airship.fabric.client.storage.ShipyardClientChunkStore.Section;
@@ -21,8 +23,13 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class ShipSyncSession {
     private ClientLevel world;
+    private net.minecraft.client.player.LocalPlayer owner;
     private ShipRenderManager manager;
     private SyncTrack track;
+    private ShipyardClientChunkStore<BlockState> data;
+    private long revision, drawnRevision;
+
+    long revision() { return revision; }
     private long rejected, poses, frames;
 
     static boolean matches(Object handler, Object level, Object currentHandler, Object currentLevel) {
@@ -30,34 +37,40 @@ public final class ShipSyncSession {
     }
 
     public void register() {
-        for (Kind kind : Kind.values()) {
+        for (Channel kind : Channel.values()) {
             var channel = new ResourceLocation(LitmusAirshipMod.MOD_ID, kind.path);
             ClientPlayNetworking.registerGlobalReceiver(channel, (client, handler, buffer, sender) -> {
                 var level = client.level;
+                var player = client.player;
+                int length = buffer.readableBytes();
+                int offset = buffer.readerIndex();
+                UUID id = length < 16 ? null : new UUID(buffer.getLong(offset), buffer.getLong(offset + 8));
                 try {
-                    if (buffer.readableBytes() != kind.size)
-                        throw new IllegalArgumentException("Wrong length for " + kind);
-                    byte[] bytes = new byte[kind.size];
+                    kind.checkLength(length, length < 34 ? 0 : buffer.getUnsignedShort(offset + 32));
+                    byte[] bytes = new byte[length];
                     buffer.readBytes(bytes);
-                    Message message = ShipSyncCodec.decode(kind, bytes);
+                    Packet message = ShipUpdateCodec.decode(kind, bytes);
                     client.execute(() -> {
-                        if (matches(handler, level, client.getConnection(), client.level)
+                        if (player == client.player && matches(handler, level, client.getConnection(), client.level)
                                 && level.dimension() == Level.OVERWORLD) {
-                            if (world != level) close();
+                            if (world != level || owner != player) close();
                             accept(message);
-                            if (manager != null) world = level;
+                            if (manager != null) {
+                                world = level;
+                                owner = player;
+                            }
                         }
                     });
                 } catch (IllegalArgumentException invalid) {
                     client.execute(() -> {
-                        if (matches(handler, level, client.getConnection(), client.level))
-                            LitmusAirshipMod.LOGGER.warn("Rejected sync message #{}: {}", ++rejected, invalid.getMessage());
+                        if (player == client.player && matches(handler, level, client.getConnection(), client.level))
+                            reject(kind, id, invalid.getMessage());
                     });
                 }
             });
         }
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (manager != null && world != client.level) close();
+            if (manager != null && (world != client.level || owner != client.player)) close();
             if (track != null) track.tick();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
@@ -76,17 +89,25 @@ public final class ShipSyncSession {
         WorldRenderEvents.AFTER_ENTITIES.register(this::draw);
     }
 
-    static ShipyardClientChunkStore<BlockState> store(Start start) {
+    void reject(Channel kind, UUID id, String reason) {
+        if (id != null && activeId() != null && !id.equals(activeId())) return;
+        LitmusAirshipMod.LOGGER.warn("Rejected sync message #{}: {}", ++rejected, reason);
+        if (kind == Channel.DELTA || kind == Channel.START) close();
+    }
+
+    static ShipyardClientChunkStore<BlockState> store(Bootstrap start) {
         var data = new ShipyardClientChunkStore<>(Blocks.AIR.defaultBlockState());
-        for (int x = -8; x < 8; x++)
-            for (int z = -8; z < 8; z++) {
-                data.load(Section.at(start.id(), x, 0, z));
-                data.edit(start.id(), x, 0, z, DeckPalette.state(start.deck().at(x, z)));
-            }
+        for (int x : new int[]{-8, 0})
+            for (int z : new int[]{-8, 0}) data.load(Section.at(start.id(), x, 0, z));
+        for (int i = 0; i < ShipImage.SIZE; i++) edit(data, start.id(), i, start.image().get(i));
         return data;
     }
 
-    java.util.UUID activeId() {
+    private static void edit(ShipyardClientChunkStore<BlockState> data, UUID id, int i, int state) {
+        data.edit(id, i % 16 - 8, i / 256, i / 16 % 16 - 8, DeckPalette.state(state));
+    }
+
+    UUID activeId() {
         return track == null ? null : track.id;
     }
 
@@ -98,29 +119,41 @@ public final class ShipSyncSession {
         if (manager != null) manager.reload();
     }
 
-    void accept(Message message) {
+    void accept(Packet message) {
+        if (track != null && !track.id.equals(message.id())) return;
         // Leave headroom for camera subtraction and float matrix operations.
-        Sample sample = message instanceof Start s ? s.sample()
+        Sample sample = message instanceof Bootstrap s ? s.sample()
                 : message instanceof Pose p ? p.sample() : null;
         if (sample != null && (Math.abs(sample.x()) > Float.MAX_VALUE / 16
                 || Math.abs(sample.y()) > Float.MAX_VALUE / 16
                 || Math.abs(sample.z()) > Float.MAX_VALUE / 16)) {
-            LitmusAirshipMod.LOGGER.warn("Rejected sync message #{}: position outside render range", ++rejected);
+            reject(message.channel(), message.id(), "Position outside render range");
             return;
         }
-        if (message instanceof Start start) {
+        if (message instanceof Bootstrap start) {
             if (start.id().equals(activeId())) return;
             var data = store(start);
             var next = new ShipRenderManager(data, new ShipLocalBlockView(start.id(), data));
             var motion = new SyncTrack(start.id(), start.sample());
             close();
+            this.data = data;
+            revision = start.revision();
+            drawnRevision = -1;
             manager = next;
             track = motion;
             poses = frames = 0;
             LitmusAirshipMod.LOGGER.info("Sync start {} {}", start.id(), start.sample());
-        } else if (track != null && track.id.equals(message.id())) {
+        } else if (track != null) {
             if (message instanceof Stop) close();
-            else if (message instanceof Pose pose && track.offer(pose)) poses++;
+            else if (message instanceof Delta delta) {
+                if (delta.next() <= revision) return;
+                if (delta.base() != revision) {
+                    reject(Channel.DELTA, delta.id(), "Geometry gap at " + revision + ", use sync resync");
+                    return;
+                }
+                for (var change : delta.edits()) edit(data, delta.id(), change.index(), change.state());
+                revision = delta.next();
+            } else if (message instanceof Pose pose && track.offer(pose)) poses++;
         }
     }
 
@@ -128,9 +161,11 @@ public final class ShipSyncSession {
         if (manager == null) return;
         manager.close();
         report("closed");
+        data = null;
         manager = null;
         track = null;
         world = null;
+        owner = null;
     }
 
     private void report(String event) {
@@ -148,7 +183,8 @@ public final class ShipSyncSession {
         try {
             RenderShipPose.apply(stack, track.frame(ctx.tickDelta()), new WorldPos(camera.x, camera.y, camera.z));
             manager.draw(ctx);
-            if (frames++ % 500 == 0) report("draw");
+            if (frames++ % 500 == 0 || drawnRevision != revision) report("draw revision=" + revision);
+            drawnRevision = revision;
         } finally {
             stack.popPose();
         }

@@ -1,6 +1,6 @@
 # Phase 0A-5 — Live Shipyard updates and unloading
 
-**Status** — Proposed development experiment for Fabric 1.19.4. Implementation and runtime verification are pending.
+**Status** — Implemented development experiment for Fabric 1.19.4. See [verification evidence](../docs/ship-updates.md).
 
 **First visual checkpoint** — Start the [synchronized deck](ship-sync.md) in a disposable world and run its orbit. Change one interior stone block to gold in the Shipyard. The moving deck should show gold on the first draw after the update arrives. The ship UUID and motion clock stay unchanged. Only one section rebuilds and the server sends no second snapshot.
 
@@ -29,7 +29,7 @@ Keep the immutable v1 packet layouts intact. Use separate development channels f
 
 Index cells as `(y * 16 + z + 8) * 16 + x + 8`. Indices 0–255 preserve the deck order. Require strictly increasing unique indices in [0, 1023], count in [1, 1024] and next = base + 1 without overflow. Start is 1,088 bytes. A delta is 34 + 3 × count bytes, including 37 bytes for one change. Validate lengths before allocation. Reject trailing bytes, unknown states and invalid poses. No registry IDs, storage positions or NBT cross the wire.
 
-Keep palette IDs 0–3 unchanged. Add air at 4 and gold block at 5. Before implementing simulation support, record the verified state table here, including facing and powered, lit or extended properties needed by the fixtures. Use explicit stable IDs and bidirectional tests. Never substitute air for an unsupported block.
+Keep palette IDs 0–3 unchanged. Add air at 4 and gold block at 5. Section 4 records the verified states. Use explicit stable IDs and bidirectional tests. Never substitute air for an unsupported block.
 
 Apply decoded immutable messages in order on the client thread, scoped to the same connection and level. Validate the full batch before mutation. Ignore foreign UUIDs, duplicate starts for an active run and revisions already applied. A delta cannot create a scene. If an active stream has a revision gap or malformed geometry, discard the stale scene, report the reason and ignore deltas until a valid bootstrap. Provide `/litmus_airship sync resync` to request a fresh stop/start pair for the calling eligible viewer without restarting the run. Keep recovery explicit for this probe.
 
@@ -41,7 +41,7 @@ Keep motion interpolation independent of geometry revision. Reuse one sampled po
 
 Separate enrollment from visibility. Start enrolls its initiator. Watch enrolls another eligible overworld player idempotently. Evaluate squared 3D distance from player feet to the authoritative world pivot once per server tick.
 
-| Transition | Proposed behavior |
+| Transition | Behavior |
 | --- | --- |
 | Enrolled, outside → distance ≤ 64 blocks | Bootstrap once with the latest revision and current pose. |
 | Visible → distance ≥ 80 blocks | Send one stop, cease geometry and pose delivery, release all four sections and GPU buffers. Retain enrollment. |
@@ -53,7 +53,22 @@ The whole small fixture enters and leaves together. Per-section distance selecti
 
 ## 4. Vanilla simulation experiment
 
-Use real server-side changes in the disposable Shipyard. Validate a redstone lamp toggled by an adjacent redstone block, then a horizontal piston pushing a gold block into air. Keep the mechanism, power source and destination inside the fixture with room to extend. Verify vanilla tick timing directly before fixing additional palette IDs.
+### Verified 1.19.4 fixture states
+
+| ID | Block and properties |
+| --- | --- |
+| 0–3 | Stone, yellow concrete, red concrete, blue concrete respectively |
+| 4 | Air |
+| 5 | Gold block |
+| 6 | Redstone block (no properties) |
+| 7, 8 | Redstone lamp lit=false, true respectively |
+| 9, 10 | Piston facing=east, extended=false, true respectively |
+| 11 | Piston head facing=east, short=false, type=normal |
+
+A temporary end-of-tick observer on a disposable dedicated server without Carpet sampled X 3–9 at Y 129, Z 4. Power at X 3 and the lit lamp at X 4 appeared together at tick 3135. After removal at 3142 the lamp stayed lit through 3144 and went dark at 3145. With power at X 6, the east piston at X 7 extended at 3163. X 8 and 9 held moving_piston[facing=east,type=normal] until the head and gold appeared at 3165. Removing power at 3170 left a moving base and empty X 8 until the base settled at 3172. Gold stayed at X 9. This transient has no palette ID. Other directions and sticky mechanisms are outside this fixture.
+
+
+Use real server-side changes in the disposable Shipyard. Validate a redstone lamp toggled by an adjacent redstone block, then a horizontal piston pushing a gold block into air. Keep the mechanism, power source and destination inside the fixture with room to extend. Reserve one air gap before the east edge or at the edge after settlement so the probe can reject a push line that might escape the scan. Verify vanilla tick timing directly before fixing additional palette IDs.
 
 - Render the lamp's actual lit and unlit models. The existing synthetic light level remains unchanged.
 - For a temporary moving piston state, retain the last complete image until the mechanism settles. Continue poses. Publish the settled base, head, source and destination together. Defer new bootstraps during this interval. No piston animation or block entity payload is required.
@@ -61,7 +76,7 @@ Use real server-side changes in the disposable Shipyard. Validate a redstone lam
 
 ## 5. Implementation sequence and ownership
 
-Use the existing Fabric source split. Proposed classes below are relative to the Fabric package. No core dependencies on Minecraft, new production dependencies or Mixin hooks are planned.
+Use the existing Fabric source split. Classes below are relative to the Fabric package. No core dependencies on Minecraft, new production dependencies or Mixin hooks are planned.
 
 | Stage | Responsibility and exit condition |
 | --- | --- |

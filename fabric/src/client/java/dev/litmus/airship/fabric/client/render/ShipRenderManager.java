@@ -94,7 +94,9 @@ final class ShipRenderManager implements AutoCloseable {
     void draw(WorldRenderContext ctx) {
         RenderSystem.assertOnRenderThread();
         frames++;
-        for (var s : data.drainDirty()) rebuild(s);
+        var dirty = data.drainDirty();
+        if (!dirty.isEmpty()) dev.litmus.airship.fabric.LitmusAirshipMod.LOGGER.debug("Rebuilding {}", dirty);
+        for (var s : dirty) rebuild(s);
         for (var layer : RenderType.chunkBufferLayers()) {
             layer.setupRenderState();
             try {
