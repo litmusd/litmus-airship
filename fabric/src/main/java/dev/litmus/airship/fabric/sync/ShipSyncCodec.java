@@ -41,7 +41,7 @@ public final class ShipSyncCodec {
         public Kind kind() { return Kind.START; }
     }
 
-    public record Pose(UUID id, Sample sample) implements Message {
+    public record Pose(UUID id, Sample sample) implements Message, ShipUpdateCodec.Packet {
         public Pose {
             Objects.requireNonNull(id);
             Objects.requireNonNull(sample);
@@ -49,7 +49,7 @@ public final class ShipSyncCodec {
         public Kind kind() { return Kind.POSE; }
     }
 
-    public record Stop(UUID id) implements Message {
+    public record Stop(UUID id) implements Message, ShipUpdateCodec.Packet {
         public Stop { Objects.requireNonNull(id); }
         public Kind kind() { return Kind.STOP; }
     }

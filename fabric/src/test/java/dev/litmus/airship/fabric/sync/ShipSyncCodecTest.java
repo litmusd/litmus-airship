@@ -77,13 +77,21 @@ class ShipSyncCodecTest {
     void palette() {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
-        var blocks = List.of(Blocks.STONE, Blocks.YELLOW_CONCRETE, Blocks.RED_CONCRETE, Blocks.BLUE_CONCRETE);
+        var blocks = List.of(Blocks.STONE, Blocks.YELLOW_CONCRETE, Blocks.RED_CONCRETE, Blocks.BLUE_CONCRETE, Blocks.AIR, Blocks.GOLD_BLOCK);
         for (int i = 0; i < blocks.size(); i++) {
             var state = blocks.get(i).defaultBlockState();
             assertSame(state, DeckPalette.state(i));
             assertEquals(i, DeckPalette.index(state));
         }
-        for (var block : List.of(Blocks.AIR, Blocks.DIRT, Blocks.CHEST))
+        var expected = List.of("redstone_block", "redstone_lamp[lit=false]", "redstone_lamp[lit=true]",
+                "piston[extended=false,facing=east]", "piston[extended=true,facing=east]",
+                "piston_head[facing=east,short=false,type=normal]");
+        for (int i = 0; i < expected.size(); i++) {
+            var state = DeckPalette.state(i + 6);
+            assertEquals(expected.get(i), state.toString().replace("Block{minecraft:", "").replace("}", ""));
+            assertEquals(i + 6, DeckPalette.index(state));
+        }
+        for (var block : List.of(Blocks.DIRT, Blocks.CHEST))
             assertThrows(IllegalStateException.class, () -> DeckPalette.index(block.defaultBlockState()));
     }
 }
