@@ -10,6 +10,24 @@ import org.junit.jupiter.api.Test;
 
 class ShipSyncProbeTest {
     final ShipImage image = new ShipImage(new byte[1024]);
+    @Test void movementOnlyForVisibleViewers() {
+        var run = new SyncRun<String>(new Sample(0, 0, 0, 0, 0));
+        run.watch("pilot", packet -> true);
+        assertFalse(run.visible("pilot"));
+        run.tick(image);
+        assertTrue(run.visible("pilot"));
+        assertSame(image,run.image());
+        run.run();
+        run.tick(image);
+        assertEquals(1,run.sample().tick());
+        run.resync("pilot");
+        assertFalse(run.visible("pilot"));
+        run.tick(image);
+        assertTrue(run.visible("pilot"));
+        run.stop();
+        assertFalse(run.visible("pilot"));
+    }
+
     @Test void closedTransportDoesNotCountDelivery() {
         var run = new SyncRun<String>(new Sample(0, 0, 0, 0, 0));
         run.watch("gone", packet -> false);

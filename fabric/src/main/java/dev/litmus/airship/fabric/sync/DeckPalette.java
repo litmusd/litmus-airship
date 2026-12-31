@@ -25,6 +25,11 @@ public final class DeckPalette {
             Blocks.PISTON.defaultBlockState().setValue(FACING, Direction.EAST).setValue(EXTENDED, true),
             Blocks.PISTON_HEAD.defaultBlockState().setValue(FACING, Direction.EAST));
 
+    public static boolean supportsPlayer(BlockState state) {
+        return state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
+                net.minecraft.core.BlockPos.ZERO);
+    }
+
     public static BlockState state(int index) {
         return STATES.get(index);
     }

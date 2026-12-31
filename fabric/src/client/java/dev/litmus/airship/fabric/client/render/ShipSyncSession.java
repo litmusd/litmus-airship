@@ -1,6 +1,7 @@
 package dev.litmus.airship.fabric.client.render;
 
 import dev.litmus.airship.core.math.WorldPos;
+import dev.litmus.airship.fabric.entity.ShipPlayerMovement;
 import dev.litmus.airship.fabric.sync.ShipUpdateCodec.*;
 import java.util.UUID;
 import dev.litmus.airship.fabric.LitmusAirshipMod;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class ShipSyncSession {
     private ClientLevel world;
+    private ShipPlayerMovement movement;
     private net.minecraft.client.player.LocalPlayer owner;
     private ShipRenderManager manager;
     private SyncTrack track;
@@ -69,9 +71,17 @@ public final class ShipSyncSession {
                 }
             });
         }
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+        ClientTickEvents.START_CLIENT_TICK.register(client -> {
             if (manager != null && (world != client.level || owner != client.player)) close();
-            if (track != null) track.tick();
+            if (track == null || owner == null) return;
+            track.tick();
+            if (movement == null) {
+                movement = new ShipPlayerMovement();
+                ShipPlayerMovement.bind(owner, movement);
+            }
+            movement.prepare(owner, track.frame(1), (x,z) -> data.read(track.id, x, 0, z)
+                    .map(DeckPalette::supportsPlayer)
+                    .orElse(false));
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             close();
@@ -159,6 +169,8 @@ public final class ShipSyncSession {
 
     private void close() {
         if (manager == null) return;
+        if (movement != null) ShipPlayerMovement.bind(owner, null);
+        movement = null;
         manager.close();
         report("closed");
         data = null;

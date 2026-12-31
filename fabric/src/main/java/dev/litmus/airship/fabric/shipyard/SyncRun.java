@@ -79,6 +79,14 @@ final class SyncRun<V> {
         nanos += elapsed;
     }
 
+    boolean visible(V viewer) {
+        var state = viewers.get(viewer);
+        return state != null && state.visible;
+    }
+
+    Sample sample() { return current; }
+    ShipImage image() { return geometry.image(); }
+
     void watch(V viewer, Delivery delivery) {
         viewers.putIfAbsent(viewer, new Viewer(delivery));
     }

@@ -1,6 +1,12 @@
 package dev.litmus.airship.fabric.shipyard;
 
 import dev.litmus.airship.fabric.LitmusAirshipMod;
+import dev.litmus.airship.core.math.ShipPose;
+import dev.litmus.airship.fabric.entity.ShipPlayerMovement;
+import dev.litmus.airship.fabric.sync.ShipImage;
+import dev.litmus.airship.fabric.sync.DeckPalette;
+import java.util.HashMap;
+import java.util.Map;
 import dev.litmus.airship.fabric.sync.ShipUpdateCodec;
 import dev.litmus.airship.fabric.sync.ShipUpdateCodec.*;
 import dev.litmus.airship.fabric.sync.ShipSyncCodec.*;
@@ -15,15 +21,43 @@ import net.minecraft.world.level.Level;
 final class ShipSyncProbe {
     private SyncRun<ServerPlayer> active;
 
+    private final Map<ServerPlayer, ShipPlayerMovement> riders = new HashMap<>();
+
+    private void unbind(ServerPlayer player) {
+        if (riders.remove(player) != null) ShipPlayerMovement.bind(player, null);
+    }
+
+    private void movePlayers() {
+        var sample = active.sample();
+        var pose = new ShipPose(sample.x(), sample.y(), sample.z(), sample.yaw());
+        var image = active.image();
+        for (var entry : riders.entrySet()) {
+            var player = entry.getKey();
+            if (!active.visible(player)) continue;
+            var movement = entry.getValue();
+            movement.prepare(player, pose, (x,z) -> {
+                int state = image.get(ShipImage.index(x, 0, z));
+                return DeckPalette.supportsPlayer(DeckPalette.state(state));
+            });
+            movement.apply(player);
+        }
+    }
+
     private static ResourceLocation channel(Channel kind) {
         return new ResourceLocation(LitmusAirshipMod.MOD_ID, kind.path);
     }
 
-    private static boolean send(ServerPlayer player, Packet message) {
+    private boolean send(ServerPlayer player, Packet message) {
+        if (message instanceof Stop) unbind(player);
         if (player.hasDisconnected() || !player.connection.isAcceptingMessages()) return false;
         var buffer = PacketByteBufs.create();
         buffer.writeBytes(ShipUpdateCodec.encode(message));
         ServerPlayNetworking.send(player, channel(message.channel()), buffer);
+        if (message instanceof Bootstrap) {
+            var movement = new ShipPlayerMovement();
+            riders.put(player, movement);
+            ShipPlayerMovement.bind(player, movement);
+        }
         return true;
     }
 
@@ -58,7 +92,7 @@ final class ShipSyncProbe {
                                 viewer.distanceToSqr(pose.x(), pose.y(), pose.z()));
                     }
                     if (action.equals("resync")) sync.requireRun().resync(player);
-                    else sync.requireRun().watch(player, message -> send(player, message));
+                    else sync.requireRun().watch(player, message -> sync.send(player, message));
                 }
                 default -> throw new IllegalArgumentException(action);
             }
@@ -77,6 +111,7 @@ final class ShipSyncProbe {
     }
 
     void disconnect(ServerPlayer player) {
+        unbind(player);
         if (active != null) active.disconnect(player);
     }
 
@@ -93,6 +128,7 @@ final class ShipSyncProbe {
             active.captureNanos(System.nanoTime() - start);
             if (capture.moving() == null) active.tick(capture.image());
             else active.hold(capture.moving());
+            movePlayers();
         } catch (IllegalStateException | ArithmeticException failure) {
             String reason = "Sync stopped: " + failure.getMessage();
             LitmusAirshipMod.LOGGER.error(reason);
