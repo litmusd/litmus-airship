@@ -40,6 +40,9 @@ final class SyncTrack {
         pending = null;
     }
 
+    ShipPose physicsPose() { return current; }
+    boolean orbiting() { return tick > 0; }
+
     long gaps() {
         return gaps;
     }

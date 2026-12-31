@@ -21,14 +21,16 @@ public final class ShipPlayerMovement {
     private WorldPos projected;
     private ShipPhysicsContext deck;
     private ShipPose current;
+    private boolean orbiting;
     private double previousY;
 
     public static void bind(Player player, ShipPlayerMovement movement) {
         ((Holder) player).airship$setMovement(movement);
     }
 
-    public void prepare(Player player, ShipPose pose, ShipPhysicsContext.Floor floor) {
+    public void prepare(Player player, ShipPose pose, boolean orbiting, ShipPhysicsContext.Floor floor) {
         current = pose;
+        this.orbiting = orbiting;
         deck = new ShipPhysicsContext(floor, player.getBbWidth() * .5);
         if (previous == null || player.level.isClientSide) previousY = player.getY();
     }
@@ -61,10 +63,13 @@ public final class ShipPlayerMovement {
         return attachment != null && attachment.state() == SUPPORTED;
     }
 
-    static ShipMotionTick motion(ShipPose a, ShipPose b) {
+    static ShipMotionTick motion(ShipPose a, ShipPose b, boolean orbiting) {
+        // The orbit never pauses after tick zero. Differentiate its curve even if
+        // a client tick consumed multiple samples or reused the previous one.
+        double omega = orbiting ? Math.PI / 180 : 0;
         double yaw = ShipTransform2D.wrapYaw(b.yaw() - a.yaw());
         return new ShipMotionTick(a, b, yaw,
-                new WorldVel(b.wx()-a.wx(), b.wy()-a.wy(), b.wz()-a.wz()), yaw);
+                new WorldVel(4 * omega * b.cosYaw(), 0, 4 * omega * b.sinYaw()), omega);
     }
 
     ShipAttachment advance(ShipPhysicsContext context, ShipPose pose, WorldPos end, double startY) {
@@ -93,7 +98,7 @@ public final class ShipPlayerMovement {
             return;
         }
         var old = attachment == null ? WORLD : attachment.state();
-        var tick = motion(previous == null ? current : previous, current);
+        var tick = motion(previous == null ? current : previous, current, orbiting);
         previous = current;
         var next = advance(deck, current, position(player), previousY);
         previousY = player.getY();

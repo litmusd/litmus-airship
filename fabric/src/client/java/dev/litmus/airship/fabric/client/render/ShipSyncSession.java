@@ -79,7 +79,7 @@ public final class ShipSyncSession {
                 movement = new ShipPlayerMovement();
                 ShipPlayerMovement.bind(owner, movement);
             }
-            movement.prepare(owner, track.frame(1), (x,z) -> data.read(track.id, x, 0, z)
+            movement.prepare(owner, track.physicsPose(), track.orbiting(), (x,z) -> data.read(track.id, x, 0, z)
                     .map(DeckPalette::supportsPlayer)
                     .orElse(false));
         });

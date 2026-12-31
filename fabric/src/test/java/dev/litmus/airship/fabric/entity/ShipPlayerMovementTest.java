@@ -26,10 +26,15 @@ class ShipPlayerMovementTest {
         assertFalse(movement.supported());
     }
 
-    @Test void wrapAndStationaryRelease() {
+    @Test void releaseUsesOrbitDerivativeEvenWhenSamplesRepeatOrSkip() {
         var pose = new ShipPose(0,0,0,Math.PI);
-        var next = new ShipPose(0,0,0,-Math.PI+.01);
-        assertEquals(.01,ShipPlayerMovement.motion(pose,next).angularVelocity(),1e-12);
-        assertEquals(0,ShipPlayerMovement.motion(next,next).angularVelocity());
+        var next = new ShipPose(0,0,0,-Math.PI + Math.toRadians(3));
+        for (var previous : new ShipPose[]{pose, next}) {
+            var motion = ShipPlayerMovement.motion(previous,next,true);
+            assertEquals(Math.PI/180, motion.angularVelocity(),1e-12);
+            assertEquals(4 * Math.PI/180 * next.cosYaw(), motion.linearVelocity().x(),1e-12);
+            assertEquals(4 * Math.PI/180 * next.sinYaw(), motion.linearVelocity().z(),1e-12);
+        }
+        assertEquals(0,ShipPlayerMovement.motion(next,next,false).angularVelocity());
     }
 }
