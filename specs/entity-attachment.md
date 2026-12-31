@@ -1,0 +1,29 @@
+# Phase 0B-1 — One player on the synchronized deck
+
+Use the existing development fixture in an unobstructed test area. The server owns
+the attachment. The watching local player predicts the same surface contact from
+the synchronized image and tick pose. Keep vanilla movement packets and validation.
+Only walking players participate. Exclude spectators, passengers, flight and death.
+
+## Contact and motion
+
+* WORLD enters SUPPORTED only on downward contact with an occupied deck top.
+  Use five-axis SAT for the world footprint crossing onto the rotated deck.
+  Never board through the underside or from proximity alone.
+* While attached, store the feet in local coordinates. Integrate relative movement
+  there, using the player's local axis-aligned footprint. Project once per pose.
+  No input means no local drift, even across yaw wrap or a full orbit.
+* A jump enters SHIP_AIRBORNE. Preserve deck motion until landing, clearing
+  the edge by the detach margin or descending below a missing deck surface.
+  Support requires actual overlap. Removing the floor must allow gravity to act.
+* On departure add instantaneous linear and tangential surface velocity exactly
+  once. Clear state on external relocation, loss of the scene, death or world change.
+  Never suppress floating checks outside verified support.
+
+## Acceptance
+
+Exercise standing, walking, jumping, landing, leaving an edge and falling through
+a hole at 0 and 45 degrees. Test rotating and translating through 360 degrees,
+negative cells and lifecycle teardown. Check the Fabric build and use a disposable
+world. This slice covers the flat full-block deck only. Walls, stairs, moving
+mechanisms, other entities, remote prediction and latency testing remain later work.
