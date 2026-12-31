@@ -51,4 +51,21 @@ class ShipAttachmentTest {
         assertEquals(.9,v.x(),1e-12);
         assertEquals(.841,v.z(),1e-12);
     }
+
+    @Test void satRejectsCornerWithNoWorldFootprintContact() {
+        var pose = new ShipPose(0, 0, 0, Math.PI / 4);
+        // A local square overlaps the corner, but the incoming rotated footprint misses it.
+        assertNull(DECK.board(pose, pose.toWorld(new LocalPos(8.28, 1, 8.28)), 1.1));
+        assertNotNull(DECK.board(pose, pose.toWorld(new LocalPos(8.1, 1, 8.1)), 1.1));
+    }
+
+    @Test void cannotReattachFromBelowOrMoveAfterRelease() {
+        var hole = new ShipPhysicsContext((x,z) -> false, .3);
+        var feet = new LocalPos(.5, 1, .5);
+        var falling = new ShipAttachment(SUPPORTED, feet).move(hole, new LocalVec(0, -.03, 0));
+        assertEquals(SHIP_AIRBORNE, falling.state());
+        var released = falling.move(DECK, new LocalVec(0, -.05, 0));
+        assertEquals(WORLD, released.state());
+        assertThrows(IllegalStateException.class, () -> released.move(DECK, STILL));
+    }
 }
