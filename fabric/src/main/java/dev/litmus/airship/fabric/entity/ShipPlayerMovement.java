@@ -1,0 +1,116 @@
+package dev.litmus.airship.fabric.entity;
+
+import dev.litmus.airship.core.entity.*;
+import dev.litmus.airship.core.kinematics.*;
+import dev.litmus.airship.core.math.*;
+import dev.litmus.airship.fabric.LitmusAirshipMod;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import static dev.litmus.airship.core.entity.ShipAttachmentState.*;
+
+/** One watcher on one side of the connection. No world or player references survive unbinding. */
+public final class ShipPlayerMovement {
+    public interface Holder {
+        ShipPlayerMovement airship$getMovement();
+        void airship$setMovement(ShipPlayerMovement movement);
+    }
+
+    private ShipAttachment attachment;
+    private ShipPose previous;
+    private WorldPos projected;
+    private ShipPhysicsContext deck;
+    private ShipPose current;
+    private double previousY;
+
+    public static void bind(Player player, ShipPlayerMovement movement) {
+        ((Holder) player).airship$setMovement(movement);
+    }
+
+    public void prepare(Player player, ShipPose pose, ShipPhysicsContext.Floor floor) {
+        current = pose;
+        deck = new ShipPhysicsContext(floor, player.getBbWidth() * .5);
+        if (previous == null || player.level.isClientSide) previousY = player.getY();
+    }
+
+    public static void afterMove(Entity entity, MoverType type, ShipPlayerMovement movement) {
+        if (movement != null && type == MoverType.SELF && entity.level.isClientSide
+                && entity instanceof Player player && movement.deck != null)
+            movement.apply(player);
+    }
+
+    public static boolean floating(Entity entity, boolean vanilla) {
+        if (!vanilla || !(entity instanceof Player player)) return vanilla;
+        var movement = ((Holder) entity).airship$getMovement();
+        if (movement == null || !movement.supported() || !eligible(player)) return vanilla;
+        // Re-check the actual packet destination before granting support.
+        return movement.deck.board(movement.current, position(player), player.getY()) == null;
+    }
+
+    private static boolean eligible(Player p) {
+        return p.level.dimension() == Level.OVERWORLD && p.isAlive() && !p.isSpectator()
+                && !p.isPassenger() && !p.getAbilities().flying && !p.isFallFlying()
+                && !p.isSleeping() && !p.noPhysics;
+    }
+
+    private static WorldPos position(Player p) {
+        return new WorldPos(p.getX(), p.getY(), p.getZ());
+    }
+
+    boolean supported() {
+        return attachment != null && attachment.state() == SUPPORTED;
+    }
+
+    static ShipMotionTick motion(ShipPose a, ShipPose b) {
+        double yaw = ShipTransform2D.wrapYaw(b.yaw() - a.yaw());
+        return new ShipMotionTick(a, b, yaw,
+                new WorldVel(b.wx()-a.wx(), b.wy()-a.wy(), b.wz()-a.wz()), yaw);
+    }
+
+    ShipAttachment advance(ShipPhysicsContext context, ShipPose pose, WorldPos end, double startY) {
+        if (attachment == null) {
+            attachment = context.board(pose, end, startY);
+        } else {
+            // Only integrate displacement since the last projection. Never invert the projected
+            // position itself. An external relocation must not pull the player back onto the deck.
+            var change = new WorldVec(end.x()-projected.x(), end.y()-projected.y(), end.z()-projected.z());
+            if (Math.max(Math.abs(change.x()), Math.max(Math.abs(change.y()), Math.abs(change.z()))) > 2) {
+                attachment = null;
+                return null;
+            }
+            attachment = attachment.move(context, pose.toLocal(change));
+        }
+        if (attachment == null) return null;
+        projected = pose.toWorld(attachment.feet());
+        var result = attachment;
+        if (result.state() == WORLD) attachment = null;
+        return result;
+    }
+
+    public void apply(Player player) {
+        if (!eligible(player)) {
+            attachment = null;
+            return;
+        }
+        var old = attachment == null ? WORLD : attachment.state();
+        var tick = motion(previous == null ? current : previous, current);
+        previous = current;
+        var next = advance(deck, current, position(player), previousY);
+        previousY = player.getY();
+        if (next == null) return;
+        if (!player.level.isClientSide && old != next.state())
+            LitmusAirshipMod.LOGGER.info("Deck {} -> {} at {}", old, next.state(), next.feet());
+        player.setPos(projected.x(), projected.y(), projected.z());
+        player.setOnGround(supported());
+        var velocity = player.getDeltaMovement();
+        if (supported()) {
+            player.verticalCollision = player.verticalCollisionBelow = true;
+            player.fallDistance = 0;
+            if (velocity.y < 0) player.setDeltaMovement(velocity.x, 0, velocity.z);
+        } else if (next.state() == WORLD) {
+            var local = current.toLocal(new WorldVec(velocity.x, velocity.y, velocity.z));
+            var released = next.release(tick, new LocalVel(local.x(), local.y(), local.z()));
+            player.setDeltaMovement(released.x(), released.y(), released.z());
+        }
+    }
+}
