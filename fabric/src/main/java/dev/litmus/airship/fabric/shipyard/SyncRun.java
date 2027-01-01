@@ -98,6 +98,11 @@ final class SyncRun<V> {
         return state != null && state.visible;
     }
 
+    boolean accepts(V viewer, dev.litmus.airship.fabric.sync.EditRequest request) {
+        return visible(viewer) && unsettled==0 && id.equals(request.ship())
+                && geometry!=null && geometry.revision()==request.revision();
+    }
+
     Sample sample() { return current; }
     ShipImage image() { return geometry.image(); }
 

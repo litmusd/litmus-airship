@@ -31,6 +31,8 @@ public final class LoadedTerrain implements BlockGetter, WorldBoundary.Cells {
         return last;
     }
 
+    public boolean complete() { return !missing; }
+
     public BlockState getBlockState(BlockPos p) {
         var chunk = loaded(p);
         return chunk == null ? Blocks.BARRIER.defaultBlockState() : chunk.getBlockState(p);

@@ -4,6 +4,7 @@ import dev.litmus.airship.fabric.LitmusAirshipMod;
 import dev.litmus.airship.core.math.ShipPose;
 import dev.litmus.airship.fabric.entity.ShipPlayerMovement;
 import dev.litmus.airship.fabric.sync.ShipImage;
+import dev.litmus.airship.fabric.sync.EditRequest;
 import dev.litmus.airship.fabric.sync.DeckPalette;
 import java.util.HashMap;
 import java.util.Map;
@@ -23,7 +24,25 @@ final class ShipSyncProbe {
 
     private final Map<ServerPlayer, ShipPlayerMovement> riders = new HashMap<>();
 
+    private final Map<ServerPlayer, ShipEditor> editors = new HashMap<>();
+
+    static void registerEdits() {
+        ServerPlayNetworking.registerGlobalReceiver(EditRequest.CHANNEL,(server,player,handler,buf,sender) -> {
+            var request = EditRequest.read(buf);
+            if (request==null) return;
+            server.execute(() -> {
+                var level = server.getLevel(ShipyardLevel.KEY);
+                if (level==null || player.hasDisconnected()) return;
+                var yard = ShipyardProbe.of(level);
+                var sync = yard.sync;
+                var editor = sync.editors.get(player);
+                if (editor!=null && sync.active!=null) editor.handle(player,yard,sync.active,request);
+            });
+        });
+    }
+
     private void unbind(ServerPlayer player) {
+        editors.remove(player);
         if (riders.remove(player) != null) ShipPlayerMovement.bind(player, null);
     }
 
@@ -54,6 +73,7 @@ final class ShipSyncProbe {
         if (message instanceof Bootstrap) {
             var movement = new ShipPlayerMovement();
             riders.put(player, movement);
+            editors.put(player,new ShipEditor());
             ShipPlayerMovement.bind(player, movement);
         }
         return true;

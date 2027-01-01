@@ -80,6 +80,7 @@ public final class ShipyardProbe extends SavedData {
     }
 
     public static void register() {
+        ShipSyncProbe.registerEdits();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, env) -> {
                     var probe = Commands.literal("probe");

@@ -25,7 +25,7 @@ final class SyncDeckFixture {
         return STONE;
     }
 
-    private static BlockPos position(LevelChunk chunk, int i) {
+    static BlockPos position(LevelChunk chunk, int i) {
         return chunk.getPos().getBlockAt(i % 16, 128 + i / 256, i / 16 % 16);
     }
 
