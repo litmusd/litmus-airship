@@ -4,7 +4,7 @@
 
 **First visual checkpoint** — Start the [synchronized deck](ship-sync.md) in a disposable world and run its orbit. Change one interior stone block to gold in the Shipyard. The moving deck should show gold on the first draw after the update arrives. The ship UUID and motion clock stay unchanged. Only one section rebuilds and the server sends no second snapshot.
 
-Follow the [constitution](constitution.md), [Shipyard readiness rules](shipyard.md) and [rendering contract](client-rendering.md). Keep this experiment standalone and compatible with the vanilla renderer without Carpet. Register synchronization receivers on all Fabric clients without a JVM flag. Keep server probe commands development-only and packaged synthetic rendering opt-in. Defer player interaction, collision, arbitrary hull sizes, fluid simulation, block entity rendering and propagated lighting.
+Follow the [constitution](constitution.md), [Shipyard readiness rules](shipyard.md) and [rendering contract](client-rendering.md). Keep this experiment standalone and compatible with the vanilla renderer without Carpet. Register synchronization receivers on all Fabric clients without a JVM flag. Keep server probe commands development-only and packaged synthetic rendering opt-in. Defer player interaction, collision, arbitrary hull sizes, fluid simulation, block entity rendering and overworld lighting integration.
 
 ## 1. Capture the final state of each tick
 
@@ -70,7 +70,7 @@ A temporary end-of-tick observer on a disposable dedicated server without Carpet
 
 Use real server-side changes in the disposable Shipyard. Validate a redstone lamp toggled by an adjacent redstone block, then a horizontal piston pushing a gold block into air. Keep the mechanism, power source and destination inside the fixture with room to extend. Reserve one air gap before the east edge or at the edge after settlement so the probe can reject a push line that might escape the scan. Verify vanilla tick timing directly before fixing additional palette IDs.
 
-- Render the lamp's actual lit and unlit models. The existing synthetic light level remains unchanged.
+- Render the lamp's actual lit and unlit models. Keep the separate synthetic probe's manual light control.
 - For a temporary moving piston state, retain the last complete image until the mechanism settles. Continue poses. Publish the settled base, head, source and destination together. Defer new bootstraps during this interval. No piston animation or block entity payload is required.
 - If movement persists for more than 20 consecutive ticks, or another unsupported state appears, fail visibly and stop the run. Refuse invalid initial captures. Report the local cell and state so the operator can repair the fixture. Never publish partial geometry.
 
@@ -121,3 +121,13 @@ all three layers above it. Check the complete volume before writing. Preserve
 `sync create` for the flat fixture. Place a roofed cabin at X −2…2, Z 2…6 with
 the entrance at (0,1,2), stairs at X −5 rising south to a landing, and a row of
 fences at Z −3. These are stationary local shapes. Door operation is deferred.
+
+## Phase 0B-8 local lighting
+
+On a synchronized snapshot or accepted geometry batch, sample vanilla light
+emission and direct overhead sky in the deck plus a one-cell border. Spread
+block light along six directions, losing one level per cell. Fully light-blocking
+states stop propagation. If either sample array changes, invalidate the four
+deck sections together. Otherwise retain normal edit invalidation. Pose updates
+do no lighting work. These samples affect only ship meshes. Nearby terrain and
+entities retain overworld lighting.

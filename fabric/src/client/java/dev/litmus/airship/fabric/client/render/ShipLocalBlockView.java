@@ -18,6 +18,13 @@ final class ShipLocalBlockView implements BlockAndTintGetter {
     private final UUID ship;
     private final ShipyardClientChunkStore<BlockState> data;
     private int light = 15;
+    private ShipLight lighting;
+
+    void relight() {
+        var next = new ShipLight(this);
+        if (!next.matches(lighting)) data.invalidateAll();
+        lighting = next;
+    }
 
     ShipLocalBlockView(UUID ship, ShipyardClientChunkStore<BlockState> data) {
         this.ship = ship;
@@ -77,12 +84,13 @@ final class ShipLocalBlockView implements BlockAndTintGetter {
 
     @Override
     public int getBrightness(LightLayer layer, BlockPos p) {
+        if (lighting != null) return lighting.sample(layer, p);
         return layer == LightLayer.SKY ? 0 : light;
     }
 
     @Override
     public int getRawBrightness(BlockPos p, int darkness) {
-        return light;
+        return Math.max(getBrightness(LightLayer.BLOCK, p), getBrightness(LightLayer.SKY, p) - darkness);
     }
 
     @Override

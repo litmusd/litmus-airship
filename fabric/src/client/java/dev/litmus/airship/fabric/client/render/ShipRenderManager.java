@@ -29,6 +29,8 @@ final class ShipRenderManager implements AutoCloseable {
         this.view = view;
     }
 
+    void relight() { view.relight(); }
+
     String status() {
         return "frames="
                 + frames

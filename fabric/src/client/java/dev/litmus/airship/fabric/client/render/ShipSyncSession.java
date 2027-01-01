@@ -239,6 +239,7 @@ public final class ShipSyncSession {
             if (start.id().equals(activeId())) return;
             var data = store(start);
             var next = new ShipRenderManager(data, new ShipLocalBlockView(start.id(), data));
+            next.relight();
             var motion = new SyncTrack(start.id(), start.sample());
             close();
             this.data = data;
@@ -257,6 +258,7 @@ public final class ShipSyncSession {
                     return;
                 }
                 for (var change : delta.edits()) edit(data, delta.id(), change.index(), change.state());
+                manager.relight();
                 mining.clear();
                 revision = delta.next();
             } else if (message instanceof Pose pose && track.offer(pose)) poses++;

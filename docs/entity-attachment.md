@@ -157,10 +157,34 @@ for clearance. Try the turn again. It should now complete in open space.
    `/litmus_airship sync stop` and `/litmus_airship probe release`.
    The dock and Shipyard edits persist. Skip creation on a repeat run.
 
-The editable materials are stone, gold blocks and red, yellow or blue
-concrete. The fixture allows three layers above the original floor. Other
-materials and multi-block mechanisms are outside this test. The outline and
-hand swing give targeting feedback. Survival mining shows progressive cracks.
+### Phase 0B-8 building checks
+
+Use matching client and server jars with the v3 geometry channels. The deck
+still allows three layers above its floor within a 16 × 4 × 16 volume.
+
+1. In survival, place cobblestone two blocks away. Place one torch on top
+   and one on the side. Each placement should consume one item. Walk through
+   the torches and mine the cobblestone from an exposed face with a pickaxe.
+   Both torches should detach and drop with the cobblestone.
+2. At night, compare the deck before and after placing a torch near a section
+   seam (local X or Z zero). Check the glow across the seam and through glass.
+   Hang a lantern under a ceiling, turn the ship and remove the ceiling.
+   The light should follow the ship and disappear on removal. This lighting
+   affects ship blocks only. Overlapping stained glass can show sorting artifacts.
+3. Place planks, bricks, wool and stained glass. Attach logs to a side and
+   the top and check the axes. Try bottom and top slabs, merge two matching
+   halves, climb stairs and check corners and fence connections after a turn.
+   In a floor opening, place a bottom slab against the lower half of a side.
+   Land half a block below deck level and step back up.
+4. Try sand, a chest and a furnace. Expect a reason on the action bar and
+   unchanged inventory. Try a torch under a ceiling and on a bottom slab.
+   Both should be rejected. Fluids and block entities remain unsupported.
+
+A disposable dedicated server with a loopback protocol client accepted
+cobblestone and a north-facing wall torch, consuming one of each. Breaking
+the support sent one two-cell delta, dropped cobblestone and returned the
+torch through pickup. Sand stayed at four with an action bar rejection.
+The server also confirmed a standing torch in the expected Shipyard cell.
 
 ### Dedicated server verification on January 1, 2027
 

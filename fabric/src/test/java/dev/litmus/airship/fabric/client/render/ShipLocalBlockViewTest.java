@@ -66,4 +66,36 @@ class ShipLocalBlockViewTest {
         deck.restore();
         assertTrue(deck.data.drainDirty().isEmpty());
     }
+
+    @Test
+    void localEmissionCrossesSeamsAndClearsAfterRemoval() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        var ship = UUID.randomUUID();
+        var data = new ShipyardClientChunkStore<>(Blocks.AIR.defaultBlockState());
+        var view = new ShipLocalBlockView(ship, data);
+        var pos = new BlockPos(-1, 1, 0);
+        data.load(Section.at(ship, -1, 1, 0));
+        data.load(Section.at(ship, 0, 1, 0));
+        data.edit(ship, -1, 1, 0, Blocks.TORCH.defaultBlockState());
+        data.edit(ship, 0, 1, 0, Blocks.GLASS.defaultBlockState());
+        view.relight();
+        assertEquals(14, view.getBrightness(LightLayer.BLOCK, pos));
+        assertEquals(12, view.getRawBrightness(pos.east(2), 15));
+        assertEquals(15, view.getRawBrightness(pos.east(2), 0));
+        data.drainDirty();
+        view.relight();
+        assertTrue(data.drainDirty().isEmpty());
+        data.edit(ship, 0, 1, 0, Blocks.STONE.defaultBlockState());
+        view.relight();
+        assertEquals(0, view.getBrightness(LightLayer.BLOCK, pos.east()));
+        assertEquals(0, view.getBrightness(LightLayer.SKY, pos.east().below()));
+        assertEquals(10, view.getBrightness(LightLayer.BLOCK, pos.east(2)));
+        data.edit(ship, -1, 1, 0, Blocks.LANTERN.defaultBlockState());
+        view.relight();
+        assertEquals(15, view.getBrightness(LightLayer.BLOCK, pos));
+        data.edit(ship, -1, 1, 0, Blocks.AIR.defaultBlockState());
+        view.relight();
+        assertEquals(0, view.getBrightness(LightLayer.BLOCK, pos.east(2)));
+    }
 }
