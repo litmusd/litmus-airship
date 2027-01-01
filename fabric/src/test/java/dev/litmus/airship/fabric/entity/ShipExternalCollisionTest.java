@@ -7,6 +7,29 @@ import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShipExternalCollisionTest {
+    @Test void sidePushStopsBeforeCrushingAgainstTerrain() {
+        var start = new ShipPose(.375,70,0,0);
+        var next = new ShipPose(.5,70,0,0);
+        var player = new WorldPos(8.69,70.4,.5);
+        var push = ShipExternalCollision.push(deck,start,next,player,(x,y,z)->java.util.List.of());
+        assertEquals(8.8,push.x(),1e-7);
+        assertEquals(player.y(),push.y());
+        assertNull(ShipExternalCollision.push(deck,start,next,player,(x,y,z)->null));
+        assertNull(ShipExternalCollision.push(deck,start,next,player,(x,y,z)->x==9 && y==70
+                ? java.util.List.of(new net.minecraft.world.phys.AABB(0,0,0,1,1,1)) : java.util.List.of()));
+        var above = new WorldPos(.5,71.5,.5);
+        assertEquals(above,ShipExternalCollision.push(deck,start,next,above,(x,y,z)->null));
+        assertEquals(player,ShipExternalCollision.push(deck,start,pose,player,(x,y,z)->null));
+    }
+
+    @Test void rotatingCornerPushesWithoutAttaching() {
+        var next = new ShipPose(0,70,0,Math.toRadians(1));
+        var player = new WorldPos(8.31,70,-6);
+        var target = ShipExternalCollision.push(deck,pose,next,player,(x,y,z)->java.util.List.of());
+        assertTrue(target.x()>player.x());
+        assertEquals(8.3,next.toLocal(target).x(),1e-7);
+        assertTrue(deck.clear(next.toLocal(target)));
+    }
     @BeforeAll static void init() {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();

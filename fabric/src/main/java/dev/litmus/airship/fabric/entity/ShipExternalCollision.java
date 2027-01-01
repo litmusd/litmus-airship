@@ -14,6 +14,42 @@ import static dev.litmus.airship.core.math.ShipTolerances.SHAPE_EPSILON;
 /** Collision for a free body. Contact alone does not bind its heading or position to the deck. */
 public final class ShipExternalCollision {
     private ShipExternalCollision() {}
+    /** Plan all pushes before moving anyone. A rejected pose must have no player side effects. */
+    public static String guard(Iterable<ServerPlayer> viewers, ShipPose before, ShipPose after,
+            ShipCollisionService.BlocksAt blocks) {
+        var planned = new java.util.HashMap<ServerPlayer,WorldPos>();
+        for (var player : viewers) {
+            var movement = ((ShipPlayerMovement.Holder)player).airship$getMovement();
+            if (!physical(player) || movement==null || !movement.external(player)) continue;
+            var body = new ShipCollisionService(blocks,player.getBbWidth()*.5,player.getBbHeight(),0);
+            var start = new WorldPos(player.getX(),player.getY(),player.getZ());
+            var end = push(body,before,after,start,new LoadedTerrain(player.level,
+                    net.minecraft.world.phys.shapes.CollisionContext.of(player)));
+            if (end==null) return "player blocked by terrain";
+            if (!start.equals(end)) planned.put(player,end);
+        }
+        planned.forEach((p,end) -> p.connection.teleport(end.x(),end.y(),end.z(),p.getYRot(),p.getXRot()));
+        return null;
+    }
+
+    static WorldPos push(ShipCollisionService deck, ShipPose before, ShipPose after, WorldPos start,
+            WorldBoundary.Cells terrain) {
+        var q = before.toLocal(start);
+        if (q.y()>=4.5 || q.y()+deck.height()<=0 || Math.max(Math.abs(q.x()),Math.abs(q.z()))>9)
+            return start;
+        var goal = after.toLocal(start);
+        // Resolve the inverse motion of a stationary body in the moving hull's local frame.
+        var relative = new LocalVec(goal.x()-q.x(),goal.y()-q.y(),goal.z()-q.z());
+        var body = new ShipAttachment(ShipAttachmentState.SHIP_AIRBORNE,q);
+        var result = deck.move(body,relative);
+        if (!result.blockX() && !result.blockZ()) return start;
+        var feet = result.attachment().feet();
+        if (!deck.clear(feet)) return null;
+        var end = after.toWorld(feet);
+        var world = WorldBoundary.collect(start,end,deck.radius(),deck.height(),terrain);
+        return world!=null && end.equals(world.clip(start,end,after)) ? end : null;
+    }
+
 
     static boolean physical(Player p) {
         return p.level.dimension()==Level.OVERWORLD && p.isAlive() && !p.isSpectator()

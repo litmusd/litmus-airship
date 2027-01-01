@@ -201,3 +201,29 @@ clear. Cobblestone stayed at Y = −51 through a three-block shift and 90°
 turn, then fell to Y = −60 through an opening. Two stone items merged and
 were picked up together. A gold block item fell on ticket release. These
 checks did not exercise a graphical client or real keyboard input.
+
+### Phase 0B-7 — Approaching from outside
+
+Use a matching client and development server. Start a fresh deck in open
+space without a dock. Stay subscribed with `sync start` or `sync watch`.
+
+1. In creative flight, rise into the underside of an intact block and
+   hold jump. Your head should stop at the lower face. Try descending from
+   above and approaching the deck edge sideways at floor height.
+2. Break one floor block. Fly up through the center of the opening. Repeat
+   offset toward a solid neighbor and check that the neighbor blocks you.
+   Spectator mode should still pass through the intact deck.
+3. In creative flight hover just east of the deck with your feet level
+   with the floor block's side. Run `/litmus_airship sync shift 2`. Expect
+   a push without changing your heading. Repeat near a stationary wall
+   above floor level. If there is no safe space for you, `sync status`
+   should report `blocked=player blocked by terrain`.
+4. Check a turning corner with `/litmus_airship sync yaw 15`. Then switch
+   to survival, land on top and confirm normal walking and attachment.
+
+In a dedicated server packet trial the deck bottom was Y = −52. Creative
+flight reached feet Y = −53.8. Further ascent was rejected until the cell
+was opened. A wall at X = 9 stopped the pivot at X = 0.375 with the player
+at X ≈ 8.675. Removing the wall allowed a further one-block push. A 15°
+turn preserved flight and a subsequent survival landing registered support.
+The trial did not measure camera smoothness on a graphical client.

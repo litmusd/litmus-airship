@@ -3,6 +3,7 @@ package dev.litmus.airship.fabric.shipyard;
 import dev.litmus.airship.fabric.LitmusAirshipMod;
 import dev.litmus.airship.core.math.ShipPose;
 import dev.litmus.airship.fabric.entity.ShipPlayerMovement;
+import dev.litmus.airship.fabric.entity.ShipExternalCollision;
 import dev.litmus.airship.fabric.entity.ShipItemMovement;
 import dev.litmus.airship.fabric.sync.ShipImage;
 import dev.litmus.airship.fabric.sync.EditRequest;
@@ -166,7 +167,14 @@ final class ShipSyncProbe {
                                 viewer.distanceToSqr(pose.x(), pose.y(), pose.z()));
                         var hull = new Hull();
                         var world = source.getServer().overworld();
-                        sync.active.guard((a,b,image) -> hull.test(world,a,b,image));
+                        sync.active.guard((a,b,image) -> {
+                            var blocked = hull.test(world,a,b,image);
+                            if (blocked!=null || a.tick()==b.tick()) return blocked;
+                            return ShipExternalCollision.guard(sync.riders.keySet(),
+                                    new ShipPose(a.x(),a.y(),a.z(),a.yaw()),
+                                    new ShipPose(b.x(),b.y(),b.z(),b.yaw()),
+                                    (x,y,z) -> DeckPalette.state(image.get(ShipImage.index(x,y,z))));
+                        });
                     }
                     if (action.equals("resync")) sync.requireRun().resync(player);
                     else sync.requireRun().watch(player, message -> sync.send(player, message));

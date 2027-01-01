@@ -124,3 +124,11 @@ The underside clips ascent at head height. Permit a centered passage through
 an opening with enough clearance. Test the same movement on the server before
 vanilla can restore a packet endpoint. Reject invalid travel by correcting to
 the previous position. Keep spectator bypass and ordinary landing attachment.
+
+For a moving hull, test each visible external player's inverse displacement
+between the old and proposed local frames. Resolve it against the same shapes.
+A blocked component requires a push. Validate the destination against the
+hull and loaded world shapes. Plan all pushes before applying any. If one
+fails, hold the last safe pose without damage. A successful push preserves
+the player's heading and flight state. Attached riders keep their existing
+movement path. This probe covers subscribed players only.
