@@ -42,6 +42,7 @@ See the [client probe instructions](docs/client-rendering.md#reproduce-the-cache
 - Phase 0A-4 [Shipyard snapshot and pose synchronization](specs/ship-sync.md)
 - Phase 0A-5 [Live Shipyard updates and unloading](specs/ship-updates.md)
 - Phase 0B [Player attachment and cabin collisions](specs/entity-attachment.md) and [deck, cabin and dock test instructions](docs/entity-attachment.md)
+- Phase 0B-5 [Direct ship building and mining](specs/ship-editing.md)
 - High-level Architecture & Roadmap (Outline): `litmus技术文档 / 自研轻量化飞艇模组（Fabric 1.19.4）架构设计与实施计划`
 
 ## License

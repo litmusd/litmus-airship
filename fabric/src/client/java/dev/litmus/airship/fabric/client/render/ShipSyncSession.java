@@ -15,6 +15,10 @@ import net.fabricmc.fabric.api.client.networking.v1.*;
 import net.fabricmc.fabric.api.client.rendering.v1.*;
 import net.fabricmc.fabric.api.resource.*;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -23,6 +27,62 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class ShipSyncSession {
+    public interface InputOwner {
+        void airship$bindInput(ShipSyncSession session);
+    }
+
+    private int nextPlace;
+    private BlockState cell(int i) {
+        var p = ShipTarget.local(i);
+        return data.read(track.id,p.getX(),p.getY(),p.getZ()).orElseThrow();
+    }
+
+    private ShipTarget pick(float partial, dev.litmus.airship.core.math.ShipPose pose) {
+        var client = Minecraft.getInstance();
+        if (owner==null || client.player!=owner || client.level!=world || owner.isSpectator()
+                || client.getCameraEntity()!=owner || client.gameMode==null) return null;
+        var eye = owner.getEyePosition(partial);
+        var target = ShipTarget.pick(pose,eye,owner.getViewVector(partial),
+                client.gameMode.getPickRange(),this::cell);
+        return nearest(eye,client.hitResult,target);
+    }
+
+    static ShipTarget nearest(net.minecraft.world.phys.Vec3 eye, HitResult vanilla, ShipTarget target) {
+        if (target==null || vanilla!=null && vanilla.getType()!=HitResult.Type.MISS
+                && eye.distanceTo(vanilla.getLocation())<=target.distance()) return null;
+        return target;
+    }
+
+    public boolean input(boolean place) {
+        if (track==null || owner==null || owner.isUsingItem() || !owner.mayBuild()
+                || !ClientPlayNetworking.canSend(EditRequest.CHANNEL)) return false;
+        if (place && !(owner.getMainHandItem().getItem() instanceof net.minecraft.world.item.BlockItem))
+            return false;
+        var hit = pick(1,track.physicsPose());
+        if (hit==null) return false;
+        var client = Minecraft.getInstance();
+        if (client.gameMode.isDestroying()) client.gameMode.stopDestroyBlock();
+        if (place && owner.tickCount<nextPlace) return true;
+        if (place) nextPlace = owner.tickCount+4;
+        var buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+        new EditRequest(track.id,revision,hit.index(),hit.face(),place).write(buf);
+        ClientPlayNetworking.send(EditRequest.CHANNEL,buf);
+        owner.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        return true;
+    }
+
+    private void outline(WorldRenderContext ctx) {
+        if (ctx.consumers()==null || Minecraft.getInstance().options.hideGui) return;
+        var hit = pick(ctx.tickDelta(),track.frame(ctx.tickDelta()));
+        if (hit==null) return;
+        var p = ShipTarget.local(hit.index());
+        var shape = cell(hit.index()).getShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,p);
+        var lines = ctx.consumers().getBuffer(RenderType.lines());
+        for (var part : shape.toAabbs())
+            LevelRenderer.renderLineBox(ctx.matrixStack(),lines,part.move(p).inflate(.002),
+                    .08f,.08f,.08f,.8f);
+    }
+
     private ClientLevel world;
     private ShipPlayerMovement movement;
     private net.minecraft.client.player.LocalPlayer owner;
@@ -72,6 +132,7 @@ public final class ShipSyncSession {
             });
         }
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            ((InputOwner)client).airship$bindInput(this);
             if (manager != null && (world != client.level || owner != client.player)) close();
             if (track == null || owner == null) return;
             track.tick();
@@ -180,6 +241,7 @@ public final class ShipSyncSession {
         track = null;
         world = null;
         owner = null;
+        nextPlace = 0;
     }
 
     private void report(String event) {
@@ -197,6 +259,7 @@ public final class ShipSyncSession {
         try {
             RenderShipPose.apply(stack, track.frame(ctx.tickDelta()), new WorldPos(camera.x, camera.y, camera.z));
             manager.draw(ctx);
+            outline(ctx);
             if (frames++ % 500 == 0 || drawnRevision != revision) report("draw revision=" + revision);
             drawnRevision = revision;
         } finally {

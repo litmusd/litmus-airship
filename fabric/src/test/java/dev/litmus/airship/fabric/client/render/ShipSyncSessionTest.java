@@ -16,6 +16,17 @@ class ShipSyncSessionTest {
     final UUID id = UUID.randomUUID();
     final UUID other = UUID.randomUUID();
 
+    @Test void nearerWorldHitKeepsVanillaInput() {
+        var eye = net.minecraft.world.phys.Vec3.ZERO;
+        var wall = new net.minecraft.world.phys.BlockHitResult(eye.add(0,0,2),
+                net.minecraft.core.Direction.NORTH,net.minecraft.core.BlockPos.ZERO,false);
+        var near = new ShipTarget(1,net.minecraft.core.Direction.UP,1);
+        assertSame(near,ShipSyncSession.nearest(eye,wall,near));
+        assertNull(ShipSyncSession.nearest(eye,wall,new ShipTarget(1,near.face(),2)));
+        assertNull(ShipSyncSession.nearest(eye,wall,new ShipTarget(1,near.face(),3)));
+        assertNull(ShipSyncSession.nearest(eye,wall,null));
+    }
+
     private Sample sample(long n) {
         return new Sample(n, n, 0, 0, 0);
     }

@@ -128,25 +128,51 @@ and releasing the ticket leave the smooth stone and gold blocks in the world.
    The dock appears east or west of the deck. The command reports its inner
    corner and refuses an occupied site.
 3. In survival, run `/tp @s ~ ~9.5 ~`. Walk across the middle of the seam
-   in both directions without jumping. Stop on the dock and run
-   `/litmus_airship sync yaw 45`. The player and view should stay fixed
-   while the deck turns. Wait 45 ticks plus one hold tick.
-4. Run `/litmus_airship sync yaw 0` and wait for the turn to finish.
-   Board again, run `/litmus_airship sync resume` and jump off a free edge
-   to check momentum. Allow room and health for a fall. On a separate pass,
-   let the moving deck carry you toward the gold wall and check for clipping.
-5. Use `/litmus_airship sync pause` and `/litmus_airship sync status`.
-   Setting yaw to zero restores heading only. The orbit moves the pivot.
-   Finish with `/litmus_airship sync stop` and `/litmus_airship probe release`.
+   in both directions without jumping. Return to the deck before testing
+   motion. Leave room and health for a fall.
+
+### Phase 0B-4 — Approach and back away
+
+For an east dock, run `/litmus_airship sync shift 2`. Reverse all shift
+signs for a west dock. Check `/litmus_airship sync status` for
+`blocked=terrain`. The deck should stop at or just short of the edge.
+Try `/litmus_airship sync yaw 45` and check that the corner stops before
+entering the dock. Use `/litmus_airship sync shift -5` and wait two seconds
+for clearance. Try the turn again. It should now complete in open space.
+
+### Phase 0B-5 — Build while moving
+
+1. With the matching client build, use `/give @s minecraft:stone 32` and
+   `/give @s minecraft:diamond_pickaxe`. In survival, aim at an outlined
+   deck block a couple of blocks away. Right-click with stone in the main
+   hand. Expect one stone consumed and a solid block on the ship.
+2. Hold left-click with the pickaxe until the block disappears. Verify
+   tool wear and a cobblestone drop. In creative, check instant breaking
+   and unchanged stack counts. Avoid mining the floor under your feet.
+3. Build a short wall and walk into it. Try placing a block inside yourself
+   or beyond the deck edge. Rejected placements should cost nothing.
+   Repeat during `/litmus_airship sync shift -3` away from an east dock or
+   during a clear turn. The wall and selection outline should follow the deck.
+4. Use `/litmus_airship sync pause` and land safely before
+   `/litmus_airship sync stop` and `/litmus_airship probe release`.
+   The dock and Shipyard edits persist. Skip creation on a repeat run.
+
+The editable materials are stone, gold blocks and red, yellow or blue
+concrete. The fixture allows three layers above the original floor. Other
+materials and multi-block mechanisms are outside this test. The outline and
+hand swing give targeting feedback. There is no mining crack overlay yet.
 
 ### Dedicated server verification on January 1, 2027
 
-A loopback protocol client crossed the seam at X = 8, stayed at X = 8.4
+Before hull collision was enabled, a loopback protocol client crossed the seam at X = 8, stayed at X = 8.4
 during a 45° turn and returned to ship support at X = 7.6. Resuming the
 orbit transferred the player back to world support. In a second run the
 player stopped at X ≈ 7.666 beside the gold wall at X = 8. Repeating dock
 installation failed safely. The server also completed a turn from 7° to −10°.
 
-These checks cover server movement. Camera motion, keyboard input and network
-latency still need a remote client. The hull can pass through terrain. Only
-the player's extra displacement is checked against loaded world shapes.
+With hull collision enabled, an east dock at X = 8 blocked the first
+turn. A two-block retreat followed by a four-block approach stopped the
+pivot at X = 0 and the rider at X = 0.5. The server consumed one of four
+stones, accepted mining with one durability point used and published another
+placement between motion samples 44 and 45. The trial used protocol packets.
+Mouse controls and visual alignment need a graphical client.
