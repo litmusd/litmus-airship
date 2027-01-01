@@ -64,13 +64,39 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
         return change(image,i,next);
     }
 
-    private static ShipBuildPlan change(ShipImage old,int target,BlockState next) {
+    static ShipBuildPlan change(ShipImage old,int target,BlockState next) {
         int[] cells = new int[ShipImage.SIZE];
         for (int i=0;i<cells.length;i++) cells[i] = old.get(i);
+        var previous = DeckPalette.state(cells[target]);
+        if (previous.getBlock() instanceof DoorBlock && next.isAir()) {
+            int mate = target + (previous.getValue(DoorBlock.HALF)==DoubleBlockHalf.LOWER ? 256 : -256);
+            if (mate>=0 && mate<cells.length && DeckPalette.state(cells[mate]).is(previous.getBlock()))
+                cells[mate] = ShipImage.AIR;
+        }
+        if (next.getBlock() instanceof DoorBlock) {
+            if (target+256>=cells.length || cells[target+256]!=ShipImage.AIR)
+                throw new IllegalArgumentException("A door needs two clear cells");
+            cells[target+256] = DeckPalette.index(next.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER));
+        }
         cells[target] = DeckPalette.index(next);
         var view = new ShipBuildPlan(target,new ShipImage(cells),List.of());
         var origin = ShipTarget.local(target);
         var before = new ShipBuildPlan(target,old,List.of());
+        // Resolve dependent blocks before recomputing fence connections.
+        for (int i=0;i<cells.length;i++) {
+            var state = DeckPalette.state(cells[i]);
+            boolean door = state.getBlock() instanceof DoorBlock;
+            if (!door && !state.is(Blocks.LEVER)) continue;
+            if (door && state.getValue(DoorBlock.HALF)==DoubleBlockHalf.UPPER) continue;
+            var pos = ShipTarget.local(i);
+            if (origin.distManhattan(pos)>1 || view.hasMount(pos,state)) continue;
+            if (i==target) throw new IllegalArgumentException("This block needs sturdy support");
+            if (!before.hasMount(pos,state)) continue;
+            cells[i] = ShipImage.AIR;
+            if (door && i+256<cells.length && DeckPalette.state(cells[i+256]).is(state.getBlock()))
+                cells[i+256] = ShipImage.AIR;
+        }
+        view = new ShipBuildPlan(target,new ShipImage(cells),List.of());
         // Stairs derive their corners from facing and half, independently of other corners.
         for (int pass=0;pass<3;pass++) {
             for (int i=0;i<cells.length;i++) {
@@ -93,6 +119,16 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
         var changes = new ArrayList<Integer>();
         for (int i=0;i<cells.length;i++) if (cells[i]!=old.get(i)) changes.add(i);
         return new ShipBuildPlan(target,view.image,List.copyOf(changes));
+    }
+
+    private boolean hasMount(BlockPos pos, BlockState state) {
+        var normal = state.is(Blocks.LEVER) ? switch (state.getValue(LeverBlock.FACE)) {
+            case FLOOR -> UP;
+            case CEILING -> DOWN;
+            case WALL -> state.getValue(LeverBlock.FACING);
+        } : UP;
+        var support = pos.relative(normal.getOpposite());
+        return getBlockState(support).isFaceSturdy(this,support,normal);
     }
 
     private boolean supported(BlockPos pos,BlockState s) {

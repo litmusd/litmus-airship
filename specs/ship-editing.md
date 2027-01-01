@@ -7,12 +7,12 @@ wrapping across the 16 × 4 × 16 fixture boundary.
 
 The 28-byte client intent on `litmus_airship:edit_v1` carries the ship UUID,
 geometry revision, unsigned short cell index, direction byte and action byte
-(0 for one mining tick, 1 for placement). Reject stale or malformed requests.
+(0 for one mining tick, 1 for main-hand use or placement). Reject stale or malformed requests.
 The server independently checks the target and chooses the held item.
 
 Phase 0B-8 accepts main-hand dry vanilla building states in DeckPalette.
 These include ordinary plain cubes (cobblestone, wool, planks and bricks),
-glass, pillars, slabs, stairs, fences, torches and lanterns. Keep mechanisms
+glass, pillars, slabs, stairs, fences, torches and lanterns. Keep legacy piston mechanisms
 read-only. Reject falling blocks, fluids and block entities. Show a rate-limited
 action bar reason for unsupported materials or invalid placement.
 
@@ -46,3 +46,18 @@ deck transform. Clear on release, replacement, geometry change, session end
 or five client ticks without refresh. Successful breaks emit vanilla sound
 and particles at the transformed cell center. Spawn harvested stacks there
 with normal pickup delay.
+
+### Phase 0B-9 vanilla interaction
+
+Revalidate the authoritative ray, world permissions, visibility and current
+Shipyard image. Use the storage hit with the real overworld player. Dispatch
+eligible block use before placement, including empty-hand use. Sneaking with
+an item bypasses block use. Preserve ordinary item input on noninteractive
+targets. Derive placement states from a Shipyard BlockPlaceContext with local
+yaw and hit coordinates. Keep bounded slab merging and light attachment rules.
+
+Allow vanilla doors, levers and redstone lamps. Validate both door halves
+before placement, remove the pair together and drop one door. Check possible
+door swings near switches against entities and terrain. Keep switch power
+away from the experimental piston. Vanilla propagates lever changes and
+delays lamp shutoff. Synchronize the resulting geometry on the next scan.

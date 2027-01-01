@@ -5,7 +5,8 @@ import dev.litmus.airship.core.collision.*;
 import dev.litmus.airship.fabric.entity.LoadedTerrain;
 import dev.litmus.airship.fabric.sync.*;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.server.level.*;
@@ -70,6 +71,16 @@ final class ShipEditor {
         nextHint = now+12;
     }
 
+    private boolean current(ServerPlayer player, net.minecraft.world.level.chunk.LevelChunk chunk, ShipImage image) {
+        for (int i=0;i<ShipImage.SIZE;i++) {
+            if (chunk.getBlockState(SyncDeckFixture.position(chunk,i))!=DeckPalette.state(image.get(i))) {
+                hint(player,"Ship changed, try again");
+                return false;
+            }
+        }
+        return true;
+    }
+
     void handle(ServerPlayer player, ShipyardProbe yard, SyncRun<ServerPlayer> run, EditRequest request) {
         var world = player.getServer().overworld();
         long tick = world.getGameTime();
@@ -91,18 +102,28 @@ final class ShipEditor {
                 .getType()!=HitResult.Type.MISS || !terrain.complete()) return;
         if (ProjectileUtil.getEntityHitResult(player,eye,end,new AABB(eye,end).inflate(1),
                 e -> !e.isSpectator() && e.isPickable(),hit.distance()*hit.distance())!=null) return;
+        var chunk = yard.readyChunk();
         var stack = player.getMainHandItem();
         ShipBuildPlan plan = null;
         if (request.place()) {
-            if (tick<nextPlace) return;
-            int material = material(stack);
-            if (material<0) {
-                hint(player,"Unsupported ship material: "+stack.getHoverName().getString());
-                return;
-            }
-            var facing = Direction.fromYRot(player.getYRot()-Math.toDegrees(pose.yaw()));
+            if (tick<nextPlace || !current(player,chunk,image)) return;
+            var ctx = ShipInteractionContext.create(player,chunk,pose,hit,end);
+            var point = ShipTarget.local(hit.index());
+            var projected = pose.toWorld(new LocalPos(point.getX()+.5,point.getY()+.5,point.getZ()+.5));
+            if (!world.mayInteract(player,BlockPos.containing(projected.x(),projected.y(),projected.z()))) return;
             try {
-                plan = ShipBuildPlan.place(image,hit,DeckPalette.state(material),end.y-pose.wy(),facing);
+                if (ctx.use(image)) {
+                    cancel(yard.sync);
+                    nextPlace = tick+4;
+                    return;
+                }
+                if (stack.isEmpty()) return;
+                int material = material(stack);
+                if (material<0) {
+                    hint(player,"Unsupported ship material: "+stack.getHoverName().getString());
+                    return;
+                }
+                plan = ctx.place(image,DeckPalette.state(material));
             } catch (IllegalArgumentException invalid) {
                 hint(player,invalid.getMessage());
                 return;
@@ -132,13 +153,9 @@ final class ShipEditor {
         }
 
         cancel(yard.sync);
-        if (plan==null) plan = ShipBuildPlan.remove(image,index);
-        var chunk = yard.readyChunk();
-        for (int i=0;i<ShipImage.SIZE;i++) {
-            if (chunk.getBlockState(SyncDeckFixture.position(chunk,i))!=DeckPalette.state(image.get(i))) {
-                hint(player,"Ship changed, try again");
-                return;
-            }
+        if (plan==null) {
+            if (!current(player,chunk,image)) return;
+            plan = ShipBuildPlan.remove(image,index);
         }
         var candidate = plan.image();
         try {
@@ -152,6 +169,12 @@ final class ShipEditor {
             return;
         }
         for (int i : plan.changed()) {
+            var cell = ShipTarget.local(i);
+            var point = pose.toWorld(new LocalPos(cell.getX()+.5,cell.getY()+.5,cell.getZ()+.5));
+            if (!world.mayInteract(player,BlockPos.containing(point.x(),point.y(),point.z()))) {
+                hint(player,"Cannot edit this protected position");
+                return;
+            }
             if (!clear(world,pose,i,candidate.get(i))) {
                 hint(player,"A player or entity is in the way");
                 return;
@@ -170,6 +193,9 @@ final class ShipEditor {
         }
         for (int i : plan.changed()) {
             if (i==index || candidate.get(i)!=ShipImage.AIR) continue;
+            var removed = DeckPalette.state(image.get(i));
+            if (removed.getBlock() instanceof DoorBlock && (old.getBlock() instanceof DoorBlock
+                    || removed.getValue(DoorBlock.HALF)==DoubleBlockHalf.UPPER)) continue;
             var cell = ShipTarget.local(i);
             var point = pose.toWorld(new LocalPos(cell.getX()+.5,cell.getY()+.5,cell.getZ()+.5));
             drop(world,player,point,DeckPalette.state(image.get(i)),ItemStack.EMPTY);
@@ -189,7 +215,8 @@ final class ShipEditor {
                 var tool = stack.copy();
                 boolean harvest = player.hasCorrectToolForDrops(old);
                 stack.mineBlock(world,old,at,player);
-                if (harvest) drop(world,player,center,old,tool);
+                if (harvest) drop(world,player,center,old.getBlock() instanceof DoorBlock
+                        ? old.setValue(DoorBlock.HALF,DoubleBlockHalf.LOWER) : old,tool);
                 player.causeFoodExhaustion(.005f);
             }
         }
@@ -205,7 +232,7 @@ final class ShipEditor {
         }
     }
 
-    private static boolean clear(ServerLevel world, ShipPose pose, int i, int state) {
+    static boolean clear(ServerLevel world, ShipPose pose, int i, int state) {
         for (var part : Hull.parts(i,state)) {
             var box = OrientedBox2D.fromLocalAabb(new Aabb3d(part.minX,part.minY,part.minZ,
                     part.maxX,part.maxY,part.maxZ),pose);

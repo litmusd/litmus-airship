@@ -60,10 +60,10 @@ public final class ShipSyncSession {
     public boolean input(boolean place) {
         if (track==null || owner==null || owner.isUsingItem() || !owner.mayBuild()
                 || !ClientPlayNetworking.canSend(EditRequest.CHANNEL)) return false;
-        if (place && !(owner.getMainHandItem().getItem() instanceof net.minecraft.world.item.BlockItem))
-            return false;
         var hit = pick(1,track.physicsPose());
         if (hit==null) return false;
+        if (place && !DeckPalette.usable(cell(hit.index()))
+                && !(owner.getMainHandItem().getItem() instanceof net.minecraft.world.item.BlockItem)) return false;
         var client = Minecraft.getInstance();
         if (client.gameMode.isDestroying()) client.gameMode.stopDestroyBlock();
         if (place && owner.tickCount<nextPlace) return true;

@@ -75,4 +75,21 @@ class ShipBuildPlanTest {
         assertFalse(DeckPalette.state(ShipBuildPlan.remove(image,base+17).image().get(base+16))
                 .getValue(FenceBlock.EAST));
     }
+
+    @Test void doorPairAndAttachedSwitch() {
+        var door = Blocks.OAK_DOOR.defaultBlockState();
+        var installed = ShipBuildPlan.change(image,base,door);
+        assertEquals(2,installed.changed().size());
+        assertEquals(DoubleBlockHalf.UPPER,DeckPalette.state(installed.image().get(base+256)).getValue(DoorBlock.HALF));
+        for (int i : new int[]{base,base+256})
+            assertEquals(image.get(base),ShipBuildPlan.remove(installed.image(),i).image().get(base));
+        assertEquals(3,ShipBuildPlan.remove(installed.image(),floor).changed().size());
+        assertThrows(IllegalArgumentException.class,()->ShipBuildPlan.change(image,base+512,door));
+        var lever = Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE,AttachFace.FLOOR);
+        var switched = ShipBuildPlan.change(image,base,lever);
+        assertEquals(2,ShipBuildPlan.remove(switched.image(),floor).changed().size());
+        assertTrue(DeckPalette.usable(lever));
+        assertTrue(DeckPalette.editable(Blocks.REDSTONE_LAMP.defaultBlockState()));
+        assertFalse(DeckPalette.usable(Blocks.TNT.defaultBlockState()));
+    }
 }

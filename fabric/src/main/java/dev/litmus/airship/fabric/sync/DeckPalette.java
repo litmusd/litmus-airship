@@ -61,8 +61,13 @@ public final class DeckPalette {
         return Collections.unmodifiableMap(map);
     }
 
+    public static boolean usable(BlockState state) {
+        return state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER);
+    }
+
     private static boolean buildingState(BlockState state) {
         var block = state.getBlock();
+        if (usable(state) || state.is(Blocks.REDSTONE_LAMP)) return true;
         if (!state.getFluidState().isEmpty() || state.hasBlockEntity() || block.asItem()==Items.AIR
                 || state.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
                         net.minecraft.core.BlockPos.ZERO)<0) return false;
