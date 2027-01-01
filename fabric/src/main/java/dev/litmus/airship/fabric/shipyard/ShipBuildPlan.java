@@ -1,0 +1,135 @@
+package dev.litmus.airship.fabric.shipyard;
+
+import dev.litmus.airship.fabric.sync.*;
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.*;
+import net.minecraft.world.level.material.FluidState;
+import static net.minecraft.core.Direction.*;
+
+/** Preview the complete dry edit against a bounded local copy, without accessing neighboring chunks. */
+record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) implements BlockGetter {
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+
+    public int getHeight() { return 4; }
+    public int getMinBuildHeight() { return 0; }
+    public BlockEntity getBlockEntity(BlockPos p) { return null; }
+    public FluidState getFluidState(BlockPos p) { return getBlockState(p).getFluidState(); }
+    public BlockState getBlockState(BlockPos p) {
+        if (p.getX() < -8 || p.getX()>7 || p.getZ() < -8 || p.getZ()>7 || p.getY()<0 || p.getY()>3)
+            return AIR;
+        return DeckPalette.state(image.get(ShipImage.index(p.getX(),p.getY(),p.getZ())));
+    }
+
+    static ShipBuildPlan remove(ShipImage image,int i) { return change(image,i,AIR); }
+
+    static ShipBuildPlan place(ShipImage image, ShipTarget hit, BlockState material, double localY, Direction facing) {
+        if (!DeckPalette.editable(material)) throw new IllegalArgumentException("Unsupported ship material");
+        var face = hit.face();
+        var block = material.getBlock();
+        var clicked = DeckPalette.state(image.get(hit.index()));
+        boolean slab = block instanceof SlabBlock;
+        if (slab && clicked.is(block)) {
+            var type = clicked.getValue(SlabBlock.TYPE);
+            if (face==UP && type==SlabType.BOTTOM || face==DOWN && type==SlabType.TOP)
+                return change(image,hit.index(),clicked.setValue(SlabBlock.TYPE,SlabType.DOUBLE));
+        }
+        int i = hit.adjacent();
+        if (i<0) throw new IllegalArgumentException("Outside the 16 × 4 × 16 ship volume");
+        var dest = DeckPalette.state(image.get(i));
+        boolean top = face==DOWN || face!=UP && localY-ShipTarget.local(i).getY()>.5;
+        if (!dest.isAir()) {
+            if (slab && dest.is(block) && dest.getValue(SlabBlock.TYPE)==(top ? SlabType.BOTTOM : SlabType.TOP))
+                return change(image,i,dest.setValue(SlabBlock.TYPE,SlabType.DOUBLE));
+            throw new IllegalArgumentException("Ship cell is occupied");
+        }
+        var next = material;
+        if (block instanceof RotatedPillarBlock)
+            next = material.setValue(RotatedPillarBlock.AXIS,face.getAxis());
+        else if (slab) next = material.setValue(SlabBlock.TYPE,top ? SlabType.TOP : SlabType.BOTTOM);
+        else if (block instanceof StairBlock)
+            next = material.setValue(StairBlock.FACING,facing).setValue(StairBlock.HALF,top ? Half.TOP : Half.BOTTOM);
+        else if (block instanceof TorchBlock) {
+            if (face==DOWN) throw new IllegalArgumentException("Torches need a floor or wall");
+            if (face!=UP) next = (block==Blocks.SOUL_TORCH ? Blocks.SOUL_WALL_TORCH : Blocks.WALL_TORCH)
+                    .defaultBlockState().setValue(WallTorchBlock.FACING,face);
+        } else if (block instanceof LanternBlock) {
+            if (face!=UP && face!=DOWN) throw new IllegalArgumentException("Place a lantern on a floor or ceiling");
+            next = material.setValue(LanternBlock.HANGING,face==DOWN);
+        }
+        return change(image,i,next);
+    }
+
+    private static ShipBuildPlan change(ShipImage old,int target,BlockState next) {
+        int[] cells = new int[ShipImage.SIZE];
+        for (int i=0;i<cells.length;i++) cells[i] = old.get(i);
+        cells[target] = DeckPalette.index(next);
+        var view = new ShipBuildPlan(target,new ShipImage(cells),List.of());
+        var origin = ShipTarget.local(target);
+        var before = new ShipBuildPlan(target,old,List.of());
+        // Stairs derive their corners from facing and half, independently of other corners.
+        for (int pass=0;pass<3;pass++) {
+            for (int i=0;i<cells.length;i++) {
+                var state = DeckPalette.state(cells[i]);
+                var block = state.getBlock();
+                if (pass==0 && !(block instanceof StairBlock) || pass==1 && !(block instanceof FenceBlock)
+                        || pass==2 && !(block instanceof TorchBlock || block instanceof LanternBlock)) continue;
+                var pos = ShipTarget.local(i);
+                if (origin.distManhattan(pos)>pass+1) continue;
+                if (pass==0) state = state.setValue(StairBlock.SHAPE,view.corner(pos,state));
+                if (pass==1) state = view.fence(pos,state);
+                if (pass==2 && !view.supported(pos,state)) {
+                    if (i==target) throw new IllegalArgumentException("This light needs a sturdy support");
+                    if (before.supported(pos,state)) state = AIR;
+                }
+                cells[i] = DeckPalette.index(state);
+            }
+            view = new ShipBuildPlan(target,new ShipImage(cells),List.of());
+        }
+        var changes = new ArrayList<Integer>();
+        for (int i=0;i<cells.length;i++) if (cells[i]!=old.get(i)) changes.add(i);
+        return new ShipBuildPlan(target,view.image,List.copyOf(changes));
+    }
+
+    private boolean supported(BlockPos pos,BlockState s) {
+        boolean wall = s.getBlock() instanceof WallTorchBlock;
+        var direction = wall ? s.getValue(WallTorchBlock.FACING)
+                : s.getBlock() instanceof LanternBlock && s.getValue(LanternBlock.HANGING) ? DOWN : UP;
+        var support = pos.relative(direction.getOpposite());
+        return getBlockState(support).isFaceSturdy(this,support,direction,wall ? SupportType.FULL : SupportType.CENTER);
+    }
+
+    private BlockState fence(BlockPos pos,BlockState state) {
+        var fence = (FenceBlock)state.getBlock();
+        for (var d : Direction.Plane.HORIZONTAL) {
+            var p = pos.relative(d);
+            var other = getBlockState(p);
+            boolean connects = other.is(fence) || fence.connectsTo(other,
+                    other.isFaceSturdy(this,p,d.getOpposite()),d.getOpposite());
+            state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(d),connects);
+        }
+        return state;
+    }
+
+    private StairsShape corner(BlockPos pos,BlockState state) {
+        var facing = state.getValue(StairBlock.FACING);
+        var half = state.getValue(StairBlock.HALF);
+        for (boolean outer : new boolean[]{true,false}) {
+            var neighbor = getBlockState(pos.relative(outer ? facing : facing.getOpposite()));
+            if (!(neighbor.getBlock() instanceof StairBlock) || neighbor.getValue(StairBlock.HALF)!=half) continue;
+            var turn = neighbor.getValue(StairBlock.FACING);
+            if (turn.getAxis()==facing.getAxis()) continue;
+            var side = getBlockState(pos.relative(outer ? turn.getOpposite() : turn));
+            if (side.getBlock() instanceof StairBlock && side.getValue(StairBlock.HALF)==half
+                    && side.getValue(StairBlock.FACING)==facing) continue;
+            boolean left = turn==facing.getCounterClockWise();
+            return outer ? (left ? StairsShape.OUTER_LEFT : StairsShape.OUTER_RIGHT)
+                    : (left ? StairsShape.INNER_LEFT : StairsShape.INNER_RIGHT);
+        }
+        return StairsShape.STRAIGHT;
+    }
+}

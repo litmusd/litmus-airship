@@ -10,8 +10,18 @@ geometry revision, unsigned short cell index, direction byte and action byte
 (0 for one mining tick, 1 for placement). Reject stale or malformed requests.
 The server independently checks the target and chooses the held item.
 
-Use main-hand stone, gold blocks and red, yellow or blue concrete. Other
-fixture states remain read-only. Reject unknown terrain, conflicting hulls,
+Phase 0B-8 accepts main-hand dry vanilla building states in DeckPalette.
+These include ordinary plain cubes (cobblestone, wool, planks and bricks),
+glass, pillars, slabs, stairs, fences, torches and lanterns. Keep mechanisms
+read-only. Reject falling blocks, fluids and block entities. Show a rate-limited
+action bar reason for unsupported materials or invalid placement.
+
+Resolve pillar axes, slab halves and merges, stair direction and corners,
+and fence connections in ship coordinates. Attach torches to a sturdy floor
+or wall and lanterns to a floor or ceiling. Include detached lights in the
+same edit and drop them at their transformed positions. Validate collision
+parts for all changed cells before writing. Roll back prior writes on failure.
+ Reject unknown terrain, conflicting hulls,
 occupied cells, entity overlaps, protected positions and unpublished edits.
 Validate the proposed image before writing. Broadcast via normal geometry
 deltas. Charge inventory or durability only after a successful write.

@@ -5,6 +5,9 @@ import dev.litmus.airship.core.collision.*;
 import dev.litmus.airship.fabric.entity.LoadedTerrain;
 import dev.litmus.airship.fabric.sync.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.*;
@@ -55,9 +58,16 @@ final class ShipEditor {
 
     static int material(ItemStack stack) {
         if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem item)) return -1;
-        for (int i=0;i<=5;i++)
-            if (i!=ShipImage.AIR && DeckPalette.state(i).is(item.getBlock())) return i;
-        return -1;
+        var state = item.getBlock().defaultBlockState();
+        return DeckPalette.editable(state) ? DeckPalette.index(state) : -1;
+    }
+
+    private long nextHint;
+    private void hint(ServerPlayer player,String reason) {
+        long now = player.level.getGameTime();
+        if (now<nextHint) return;
+        player.displayClientMessage(Component.literal(reason),true);
+        nextHint = now+12;
     }
 
     void handle(ServerPlayer player, ShipyardProbe yard, SyncRun<ServerPlayer> run, EditRequest request) {
@@ -82,20 +92,37 @@ final class ShipEditor {
         if (ProjectileUtil.getEntityHitResult(player,eye,end,new AABB(eye,end).inflate(1),
                 e -> !e.isSpectator() && e.isPickable(),hit.distance()*hit.distance())!=null) return;
         var stack = player.getMainHandItem();
-        int index = request.place() ? hit.adjacent() : hit.index();
-        if (index<0) return;
+        ShipBuildPlan plan = null;
+        if (request.place()) {
+            if (tick<nextPlace) return;
+            int material = material(stack);
+            if (material<0) {
+                hint(player,"Unsupported ship material: "+stack.getHoverName().getString());
+                return;
+            }
+            var facing = Direction.fromYRot(player.getYRot()-Math.toDegrees(pose.yaw()));
+            try {
+                plan = ShipBuildPlan.place(image,hit,DeckPalette.state(material),end.y-pose.wy(),facing);
+            } catch (IllegalArgumentException invalid) {
+                hint(player,invalid.getMessage());
+                return;
+            }
+        }
+        int index = plan==null ? hit.index() : plan.target();
         var old = DeckPalette.state(image.get(index));
         var pos = ShipTarget.local(index);
         var center = pose.toWorld(new LocalPos(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5));
         var at = BlockPos.containing(center.x(),center.y(),center.z());
-        if (!world.mayInteract(player,at) || !world.isInWorldBounds(at)) return;
-        int replacement = ShipImage.AIR;
-        if (request.place()) {
-            replacement = material(stack);
-            if (tick<nextPlace || !old.isAir() || replacement<0 || !clear(world,pose,pos)) return;
-        } else {
-            if (tick<nextBreak || image.get(index)>5 || old.isAir()
-                    || !stack.getItem().canAttackBlock(old,world,at,player)) return;
+        if (!world.isInWorldBounds(at) || !world.mayInteract(player,at)) {
+            hint(player,"Cannot edit this protected position");
+            return;
+        }
+        if (!request.place()) {
+            if (tick<nextBreak || old.isAir() || !stack.getItem().canAttackBlock(old,world,at,player)) return;
+            if (!DeckPalette.editable(old)) {
+                hint(player,"This ship mechanism is read-only");
+                return;
+            }
             if (!player.isCreative() && !mining.advance(tick,index,request.revision(),stack,
                     old.getDestroyProgress(player,world,at))) {
                 overlay = new MiningUpdate(request.ship(),request.revision(),player.getId(),index,mining.stage());
@@ -105,22 +132,48 @@ final class ShipEditor {
         }
 
         cancel(yard.sync);
-        // Never overwrite an unpublished change, including a second player's edit.
+        if (plan==null) plan = ShipBuildPlan.remove(image,index);
         var chunk = yard.readyChunk();
-        var storage = SyncDeckFixture.position(chunk,index);
-        var next = DeckPalette.state(replacement);
-        SyncDeckFixture.Capture candidate;
+        for (int i=0;i<ShipImage.SIZE;i++) {
+            if (chunk.getBlockState(SyncDeckFixture.position(chunk,i))!=DeckPalette.state(image.get(i))) {
+                hint(player,"Ship changed, try again");
+                return;
+            }
+        }
+        var candidate = plan.image();
         try {
-            candidate = SyncDeckFixture.scan(i -> i==index ? next
-                    : chunk.getBlockState(SyncDeckFixture.position(chunk,i)));
+            SyncDeckFixture.scan(i -> DeckPalette.state(candidate.get(i)));
         } catch (IllegalStateException unsafe) {
+            hint(player,"Leave room for the ship mechanism");
             return;
         }
-        if (candidate.image()==null || chunk.getBlockState(storage)!=old) return;
-        for (int i=0;i<ShipImage.SIZE;i++)
-            if (i!=index && candidate.image().get(i)!=image.get(i)) return;
-        if (new Hull().test(world,sample,sample,candidate.image())!=null) return;
-        if (!chunk.getLevel().setBlock(storage,next,Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) return;
+        if (new Hull().test(world,sample,sample,candidate)!=null) {
+            hint(player,"Ship edit blocked by terrain or unloaded space");
+            return;
+        }
+        for (int i : plan.changed()) {
+            if (!clear(world,pose,i,candidate.get(i))) {
+                hint(player,"A player or entity is in the way");
+                return;
+            }
+        }
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        for (int i : plan.changed()) {
+            if (chunk.getLevel().setBlock(SyncDeckFixture.position(chunk,i),DeckPalette.state(candidate.get(i)),flags))
+                continue;
+            for (int written : plan.changed()) {
+                if (written==i) break;
+                chunk.getLevel().setBlock(SyncDeckFixture.position(chunk,written),DeckPalette.state(image.get(written)),flags);
+            }
+            hint(player,"Ship edit failed");
+            return;
+        }
+        for (int i : plan.changed()) {
+            if (i==index || candidate.get(i)!=ShipImage.AIR) continue;
+            var cell = ShipTarget.local(i);
+            var point = pose.toWorld(new LocalPos(cell.getX()+.5,cell.getY()+.5,cell.getZ()+.5));
+            drop(world,player,point,DeckPalette.state(image.get(i)),ItemStack.EMPTY);
+        }
         if (request.place()) {
             nextPlace = tick+4;
             if (!player.isCreative()) stack.shrink(1);
@@ -136,27 +189,34 @@ final class ShipEditor {
                 var tool = stack.copy();
                 boolean harvest = player.hasCorrectToolForDrops(old);
                 stack.mineBlock(world,old,at,player);
-                if (harvest && world.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS))
-                    for (var drop : Block.getDrops(old,world,at,null,player,tool)) {
-                        var item = new net.minecraft.world.entity.item.ItemEntity(world,
-                                center.x(),center.y(),center.z(),drop);
-                        item.setDefaultPickUpDelay();
-                        world.addFreshEntity(item);
-                    }
+                if (harvest) drop(world,player,center,old,tool);
                 player.causeFoodExhaustion(.005f);
             }
         }
     }
 
-    private static boolean clear(ServerLevel world, ShipPose pose, BlockPos p) {
-        int x=p.getX(), y=p.getY(), z=p.getZ();
-        var box = OrientedBox2D.fromLocalAabb(new Aabb3d(x,y,z,x+1,y+1,z+1),pose);
-        var c = box.center();
-        var area = new AABB(c.x()-1,c.y()-.5,c.z()-1,c.x()+1,c.y()+.5,c.z()+1);
-        for (var entity : world.getEntities((net.minecraft.world.entity.Entity)null,area,e -> e.isAlive() && !e.isSpectator() && e.blocksBuilding)) {
-            var b = entity.getBoundingBox();
-            if (Sat5Axis.test(box,new Aabb3d(b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ)).colliding())
-                return false;
+    private static void drop(ServerLevel world,ServerPlayer player,WorldPos point,BlockState old,ItemStack tool) {
+        if (!world.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) return;
+        var at = BlockPos.containing(point.x(),point.y(),point.z());
+        for (var drop : Block.getDrops(old,world,at,null,player,tool)) {
+            var item = new net.minecraft.world.entity.item.ItemEntity(world,point.x(),point.y(),point.z(),drop);
+            item.setDefaultPickUpDelay();
+            world.addFreshEntity(item);
+        }
+    }
+
+    private static boolean clear(ServerLevel world, ShipPose pose, int i, int state) {
+        for (var part : Hull.parts(i,state)) {
+            var box = OrientedBox2D.fromLocalAabb(new Aabb3d(part.minX,part.minY,part.minZ,
+                    part.maxX,part.maxY,part.maxZ),pose);
+            var c = box.center();
+            var area = new AABB(c.x()-1,c.y()-box.hy(),c.z()-1,c.x()+1,c.y()+box.hy(),c.z()+1);
+            for (var entity : world.getEntities((net.minecraft.world.entity.Entity)null,area,
+                    e -> e.isAlive() && !e.isSpectator() && e.blocksBuilding)) {
+                var b = entity.getBoundingBox();
+                if (Sat5Axis.test(box,new Aabb3d(b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ)).colliding())
+                    return false;
+            }
         }
         return true;
     }

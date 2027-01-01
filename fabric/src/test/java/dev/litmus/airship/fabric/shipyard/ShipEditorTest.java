@@ -38,9 +38,12 @@ class ShipEditorTest {
         assertTrue(mining.advance(12,4,1,ItemStack.EMPTY,.5f));
     }
 
-    @Test void onlySimpleBuildingBlocks() {
+    @Test void registeredBuildingBlocks() {
         assertEquals(0,ShipEditor.material(new ItemStack(Items.STONE)));
         assertEquals(5,ShipEditor.material(new ItemStack(Items.GOLD_BLOCK)));
+        assertTrue(ShipEditor.material(new ItemStack(Items.COBBLESTONE))>0);
+        assertTrue(ShipEditor.material(new ItemStack(Items.TORCH))>0);
+        assertEquals(-1,ShipEditor.material(new ItemStack(Items.CHEST)));
         assertEquals(-1,ShipEditor.material(new ItemStack(Items.PISTON)));
         assertEquals(-1,ShipEditor.material(ItemStack.EMPTY));
     }
