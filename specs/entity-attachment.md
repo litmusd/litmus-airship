@@ -81,3 +81,18 @@ with a two-block wall at the positive Z end of the inner edge. Keep a central
 passage. The gap is at most half a block. Require integer floor height,
 loaded chunks, world bounds, empty air and no entities throughout the site.
 Never overwrite an existing platform. The dock persists after sync stop.
+
+## Phase 0B-4 — Ship against terrain
+
+Before publishing an initial or changed hull, check its solid local shapes
+against loaded overworld collision shapes. Reject unsafe capture. Before
+moving, check 16 discrete fractions of the rendered step with five-axis SAT.
+This is a bounded probe experiment and does not guarantee continuous contact
+detection for arbitrarily thin shapes. Allow face contact. On penetration
+or missing terrain cancel the order, publish the previous pose with a new
+sequence number and zero motion, retain subscribers and report the reason
+in `sync status`. Allow a new order away from contact. No sliding or damage.
+
+At a flush east dock, `sync shift 1` and `sync yaw 45` should stop immediately.
+Use `sync shift -5` to back away before turning. Reverse X signs for a west
+dock. A fractional initial gap may remain after the last accepted step.

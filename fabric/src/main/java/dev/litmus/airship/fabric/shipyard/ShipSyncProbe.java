@@ -99,6 +99,7 @@ final class ShipSyncProbe {
                     if (sync.active != null) throw new IllegalStateException("Stop current run first");
                     SyncDeckFixture.create(level, yard.readyChunk());
                 }
+                case "shift" -> sync.requireRun().shift(degrees);
                 case "pause" -> sync.requireRun().pause();
                 case "yaw" -> sync.requireRun().yaw(degrees);
                 case "run", "resume" -> {
@@ -118,6 +119,9 @@ final class ShipSyncProbe {
                         var origin = new Sample(0, player.getX(), player.getY() + 8, player.getZ(), 0);
                         sync.active = new SyncRun<>(origin, (viewer, pose) ->
                                 viewer.distanceToSqr(pose.x(), pose.y(), pose.z()));
+                        var hull = new Hull();
+                        var world = source.getServer().overworld();
+                        sync.active.guard((a,b,image) -> hull.test(world,a,b,image));
                     }
                     if (action.equals("resync")) sync.requireRun().resync(player);
                     else sync.requireRun().watch(player, message -> sync.send(player, message));

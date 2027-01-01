@@ -12,13 +12,13 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** Also restrict neighbor lookups made by vanilla shape providers to resident chunks. */
-final class LoadedTerrain implements BlockGetter, WorldBoundary.Cells {
+public final class LoadedTerrain implements BlockGetter, WorldBoundary.Cells {
     private final Level world;
     private final CollisionContext context;
     private boolean missing;
     private LevelChunk last;
 
-    LoadedTerrain(Level world, CollisionContext context) {
+    public LoadedTerrain(Level world, CollisionContext context) {
         this.world = world;
         this.context = context;
     }

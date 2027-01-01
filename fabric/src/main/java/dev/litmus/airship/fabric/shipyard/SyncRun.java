@@ -34,7 +34,16 @@ final class SyncRun<V> {
     private final UUID id = UUID.randomUUID();
     private Sample origin;
     private int orbitStep;
-    private int turnLeft;
+    private int turnLeft, shiftLeft;
+    interface Guard { String test(Sample from, Sample to, ShipImage image); }
+    private Guard guard = (a,b,i) -> null;
+    private String blocked;
+    void guard(Guard value) { guard = value; }
+
+    void shift(int blocks) {
+        requireStationary();
+        shiftLeft = blocks * 8;
+    }
     private boolean publishHold;
     private ProbeMotion motion = ProbeMotion.STILL;
     private Geometry geometry;
@@ -123,13 +132,13 @@ final class SyncRun<V> {
     }
 
     void requireStationary() {
-        if (moving || turnLeft != 0) throw new IllegalStateException("Pause the ship first");
+        if (moving || turnLeft != 0 || shiftLeft != 0) throw new IllegalStateException("Pause the ship first");
     }
 
     void pause() {
-        publishHold |= moving || turnLeft != 0;
+        publishHold |= moving || turnLeft != 0 || shiftLeft != 0;
         moving = false;
-        turnLeft = 0;
+        turnLeft = shiftLeft = 0;
     }
 
     void yaw(int degrees) {
@@ -141,7 +150,7 @@ final class SyncRun<V> {
     ProbeMotion motion() { return motion; }
 
     private boolean advancePose() {
-        if (!moving && turnLeft == 0 && !publishHold) return false;
+        if (!moving && turnLeft == 0 && shiftLeft == 0 && !publishHold) return false;
         var before = current;
         long tick = Math.incrementExact(current.tick());
         publishHold = false;
@@ -151,6 +160,11 @@ final class SyncRun<V> {
             current = new Sample(tick, origin.x() + 4 * (Math.sin(angle) - Math.sin(origin.yaw())),
                     origin.y(), origin.z() + 4 * (Math.cos(origin.yaw()) - Math.cos(angle)),
                     ShipTransform2D.wrapYaw(angle));
+        } else if (shiftLeft != 0) {
+            int direction = Integer.signum(shiftLeft);
+            shiftLeft -= direction;
+            publishHold = shiftLeft == 0;
+            current = new Sample(tick,before.x()+direction*.125,before.y(),before.z(),before.yaw());
         } else {
             int step = Integer.signum(turnLeft);
             turnLeft -= step;
@@ -158,6 +172,12 @@ final class SyncRun<V> {
             double yaw = step == 0 ? current.yaw()
                     : Math.toRadians(Math.round(Math.toDegrees(current.yaw())) + step);
             current = new Sample(tick,current.x(),current.y(),current.z(),ShipTransform2D.wrapYaw(yaw));
+        }
+        blocked = guard.test(before,current,geometry.image());
+        if (blocked != null) {
+            pause();
+            publishHold = false;
+            current = new Sample(tick,before.x(),before.y(),before.z(),before.yaw());
         }
         motion = ProbeMotion.between(before,current);
         return true;
@@ -171,9 +191,14 @@ final class SyncRun<V> {
 
     void tick(ShipImage image) {
         unsettled = 0;
-        if (geometry == null) geometry = new Geometry(image);
+        boolean initial = geometry == null;
+        if (initial) geometry = new Geometry(image);
         long base = geometry.revision();
         var edits = geometry.publish(image);
+        if (initial || !edits.isEmpty()) {
+            String conflict = guard.test(current,current,geometry.image());
+            if (conflict != null) throw new IllegalStateException("Unsafe geometry: " + conflict);
+        }
         var delta = edits.isEmpty() ? null : new Delta(id, base, geometry.revision(), edits);
         deliver(delta);
     }
@@ -211,7 +236,7 @@ final class SyncRun<V> {
     }
 
     String status() {
-        return "ship=" + id + " " + current + " moving=" + moving + " turnRemaining=" + turnLeft + " viewers=" + viewers.size()
+        return "ship=" + id + " " + current + " moving=" + moving + " turnRemaining=" + turnLeft + " shiftSteps=" + shiftLeft + " blocked=" + blocked + " viewers=" + viewers.size()
                 + " snapshots=" + snapshots + " poses=" + poses + " revision=" + (geometry == null ? "pending" : geometry.revision())
                 + " batches=" + batches + " scans=" + scans + " meanNs=" + nanos / Math.max(1, scans)
                 + " subscriptions=" + viewers;

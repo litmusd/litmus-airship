@@ -90,6 +90,9 @@ public final class ShipyardProbe extends SavedData {
                                         .executes(ctx -> execute(ctx.getSource(), action)));
                     }
                     var commands = Commands.literal("sync");
+                    commands.then(Commands.literal("shift").then(Commands.argument("blocks",
+                            IntegerArgumentType.integer(-16,16)).executes(ctx -> ShipSyncProbe.execute(
+                                    ctx.getSource(), "shift", IntegerArgumentType.getInteger(ctx,"blocks")))));
                     commands.then(Commands.literal("yaw").then(Commands.argument("degrees",
                             IntegerArgumentType.integer(-360,360)).executes(ctx -> ShipSyncProbe.execute(
                                     ctx.getSource(), "yaw", IntegerArgumentType.getInteger(ctx,"degrees")))));
