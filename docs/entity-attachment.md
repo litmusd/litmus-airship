@@ -98,9 +98,7 @@ Automated tests used the vanilla shapes for movement, including 0° and 45°
 doorway crossings, a rotating wall, low headroom, stair support, roof boarding,
 fences and deck exits. The full build passed 20 core and 45 Fabric tests.
 
-Remote player movement and rendering still need a live client trial. The door
-stays open. Terrain collision, block interaction and latency compensation remain
-outside this experiment.
+The original cabin test used a fixed open door. Phase 0B-9 enables door use.
 
 ### Check ship-relative heading on the remote client
 
@@ -264,14 +262,30 @@ fresh deck in a disposable world using the flat deck instructions above.
    shutoff. Remove the lamp and check that the lever drops.
 3. Use a crafting table, craft an item and have a server operator run
    `litmus_airship sync yaw 45` while the menu is open. Check crafting
-   still works. Walk or teleport out of range and check that the menu closes.
+   still works. Have the operator teleport you out of range and check that the menu closes.
 4. Place a single chest with clear space above it. Check the latch faces you.
    Shift-click seven items into the chest. Reopen it, move the ship two
    blocks, transfer them out and back, then close the menu and mine the chest.
    Check the chest and all seven items drop once on the deck.
-5. Open another chest and stop sync. Expect immediate menu closure. Verify
+5. Have another player run `/litmus_airship sync watch` while a chest is open.
+   Both players should see an open lid. Open it from both sides, move an
+   item between players via the chest and close one menu. The lid should
+   stay open until the last player closes the menu. Try resync with only
+   one opener. The fresh snapshot should show the chest closed.
+6. Open another chest and stop sync. Expect immediate menu closure. Verify
    ordinary overworld crafting and chest interactions after stopping.
 
-A loopback protocol client verified both door halves, lever and lamp changes,
-crafting menu lifetime through a 45° turn, chest transfers after a two-block
-shift, drops and menu closure. Graphical and manual recipe checks remain.
+Two loopback protocol clients verified the following in disposable worlds.
+
+- Both halves of a placed door opened together. The lever switched a lamp
+  on and off and dropped when its support was removed.
+- A player crafted four planks from one oak log during a 45° turn. A chest
+  placed at that angle faced local north. Moving out of range closed the
+  crafting menu.
+- After a two-block shift, seven diamonds moved out of a chest and back.
+  Breaking the chest left one seven-diamond stack on the deck and no stack
+  in the Shipyard. A second viewer received inventory changes and withdrew
+  the same quantity in a separate shared chest trial.
+- The second client received the current lid state on joining. The last
+  close cleared the lid. Resync closed the menu without replaying a stale
+  open event. Graphical verification still requires a remote Fabric client.

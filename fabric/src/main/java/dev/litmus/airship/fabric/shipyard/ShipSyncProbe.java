@@ -34,6 +34,7 @@ final class ShipSyncProbe {
     private final Map<ServerPlayer, ShipEditor> editors = new HashMap<>();
 
     private Set<LidUpdate> openLids = Set.of();
+    private final Set<ServerPlayer> newViewers = new HashSet<>();
 
     private void sendLid(ServerPlayer viewer, LidUpdate update) {
         if (viewer.hasDisconnected() || !ServerPlayNetworking.canSend(viewer,LidUpdate.CHANNEL)) return;
@@ -48,13 +49,20 @@ final class ShipSyncProbe {
             var lid = editor.openLid(player);
             if (lid!=null && active.visible(player)) next.add(lid);
         });
-        if (next.equals(openLids)) return;
+        // Bootstrap can follow a stop that just closed the last menu. Recompute
+        // first, so the new client sees only lids that are still open.
+        if (newViewers.isEmpty() && next.equals(openLids)) return;
         for (var viewer : riders.keySet()) {
             if (!active.visible(viewer)) continue;
+            if (newViewers.contains(viewer)) {
+                for (var lid : next) sendLid(viewer,lid);
+                continue;
+            }
             for (var lid : openLids) if (!next.contains(lid))
                 sendLid(viewer,new LidUpdate(lid.ship(),lid.index(),false));
             for (var lid : next) if (!openLids.contains(lid)) sendLid(viewer,lid);
         }
+        newViewers.clear();
         openLids = next;
     }
 
@@ -95,6 +103,7 @@ final class ShipSyncProbe {
     }
 
     private void unbind(ServerPlayer player) {
+        newViewers.remove(player);
         var editor = editors.remove(player);
         if (editor!=null) {
             editor.cancel(this);
@@ -131,7 +140,7 @@ final class ShipSyncProbe {
             var movement = new ShipPlayerMovement();
             riders.put(player, movement);
             editors.put(player,new ShipEditor());
-            for (var lid : openLids) sendLid(player,lid);
+            newViewers.add(player);
             ShipPlayerMovement.bind(player, movement);
         }
         return true;
