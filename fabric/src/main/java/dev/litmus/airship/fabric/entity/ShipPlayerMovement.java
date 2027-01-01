@@ -4,6 +4,7 @@ import dev.litmus.airship.core.entity.*;
 import dev.litmus.airship.core.kinematics.*;
 import dev.litmus.airship.core.math.*;
 import dev.litmus.airship.fabric.LitmusAirshipMod;
+import dev.litmus.airship.fabric.sync.ProbeMotion;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -22,7 +23,7 @@ public final class ShipPlayerMovement {
     private ShipCollisionService deck;
     private ShipCollisionService.Result collision;
     private ShipPose current;
-    private boolean orbiting;
+    private ProbeMotion mode;
     private double previousY;
     private float renderTurn;
 
@@ -58,9 +59,9 @@ public final class ShipPlayerMovement {
         ((Holder) player).airship$setMovement(movement);
     }
 
-    public void prepare(Player player, ShipPose pose, boolean orbiting, ShipCollisionService.BlocksAt blocks) {
+    public void prepare(Player player, ShipPose pose, ProbeMotion mode, ShipCollisionService.BlocksAt blocks) {
         current = pose;
-        this.orbiting = orbiting;
+        this.mode = mode;
         deck = new ShipCollisionService(blocks, player.getBbWidth() * .5,
                 player.getBbHeight(), player.maxUpStep());
         if (previous == null || player.level.isClientSide) previousY = player.getY();
@@ -94,13 +95,12 @@ public final class ShipPlayerMovement {
         return attachment != null && attachment.state() == SUPPORTED;
     }
 
-    static ShipMotionTick motion(ShipPose a, ShipPose b, boolean orbiting) {
-        // The orbit never pauses after tick zero. Differentiate its curve even if
-        // a client tick consumed multiple samples or reused the previous one.
-        double omega = orbiting ? Math.PI / 180 : 0;
+    static ShipMotionTick motion(ShipPose a, ShipPose b, ProbeMotion mode) {
+        double omega = mode.omega;
+        double speed = mode == ProbeMotion.ORBIT ? 4 * omega : 0;
         double yaw = ShipTransform2D.wrapYaw(b.yaw() - a.yaw());
         return new ShipMotionTick(a, b, yaw,
-                new WorldVel(4 * omega * b.cosYaw(), 0, 4 * omega * b.sinYaw()), omega);
+                new WorldVel(speed * b.cosYaw(), 0, speed * b.sinYaw()), omega);
     }
 
     ShipAttachment advance(ShipCollisionService context, ShipPose pose, WorldPos end, double startY) {
@@ -131,7 +131,7 @@ public final class ShipPlayerMovement {
             return;
         }
         var old = attachment == null ? WORLD : attachment.state();
-        var tick = motion(previous == null ? current : previous, current, orbiting);
+        var tick = motion(previous == null ? current : previous, current, mode);
         previous = current;
         var next = advance(deck, current, position(player), previousY);
         previousY = player.getY();

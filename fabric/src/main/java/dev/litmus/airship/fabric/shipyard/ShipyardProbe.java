@@ -1,6 +1,7 @@
 package dev.litmus.airship.fabric.shipyard;
 
 import dev.litmus.airship.fabric.LitmusAirshipMod;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -89,7 +90,10 @@ public final class ShipyardProbe extends SavedData {
                                         .executes(ctx -> execute(ctx.getSource(), action)));
                     }
                     var commands = Commands.literal("sync");
-                    for (String action : new String[]{"create", "cabin", "start", "run", "watch", "resync", "stop", "status"})
+                    commands.then(Commands.literal("yaw").then(Commands.argument("degrees",
+                            IntegerArgumentType.integer(-360,360)).executes(ctx -> ShipSyncProbe.execute(
+                                    ctx.getSource(), "yaw", IntegerArgumentType.getInteger(ctx,"degrees")))));
+                    for (String action : new String[]{"create", "cabin", "start", "run", "pause", "resume", "watch", "resync", "stop", "status"})
                         commands.then(Commands.literal(action)
                                 .executes(ctx -> ShipSyncProbe.execute(ctx.getSource(), action)));
                     dispatcher.register(

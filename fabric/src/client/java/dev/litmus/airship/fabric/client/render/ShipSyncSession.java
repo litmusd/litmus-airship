@@ -82,7 +82,7 @@ public final class ShipSyncSession {
             float turn = movement.turnWithShip(owner, track.turnDegrees(), track.snapped());
             // Keep first-person hand sway relative to mouse input during a steady turn.
             owner.yBob += turn;
-            movement.prepare(owner, track.physicsPose(), track.orbiting(), (x,y,z) ->
+            movement.prepare(owner, track.physicsPose(), track.motion(), (x,y,z) ->
                     data.read(track.id, x, y, z).orElseThrow());
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {

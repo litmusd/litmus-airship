@@ -154,4 +154,21 @@ class ShipSyncSessionTest {
             assertEquals(20+i,heading,1e-4);
         }
     }
+
+    @Test void motionFollowsLastPairBeforeCoalescing() {
+        var track = new SyncTrack(id,sample(0));
+        track.offer(new Pose(id,sample(1)));
+        track.tick();
+        assertEquals(ProbeMotion.ORBIT,track.motion());
+        track.tick();
+        assertEquals(ProbeMotion.ORBIT,track.motion());
+        track.offer(new Pose(id,new Sample(2,1,0,0,-.01)));
+        track.tick();
+        assertEquals(ProbeMotion.LEFT,track.motion());
+        track.offer(new Pose(id,new Sample(3,1,0,0,-.02)));
+        track.offer(new Pose(id,new Sample(4,1,0,0,-.02)));
+        track.tick();
+        assertEquals(ProbeMotion.STILL,track.motion());
+        assertTrue(track.snapped());
+    }
 }

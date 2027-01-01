@@ -2,6 +2,7 @@ package dev.litmus.airship.fabric.entity;
 
 import dev.litmus.airship.core.math.*;
 import dev.litmus.airship.fabric.sync.DeckPalette;
+import dev.litmus.airship.fabric.sync.ProbeMotion;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static dev.litmus.airship.core.entity.ShipAttachmentState.*;
@@ -34,12 +35,15 @@ class ShipPlayerMovementTest {
         var pose = new ShipPose(0,0,0,Math.PI);
         var next = new ShipPose(0,0,0,-Math.PI + Math.toRadians(3));
         for (var previous : new ShipPose[]{pose, next}) {
-            var motion = ShipPlayerMovement.motion(previous,next,true);
+            var motion = ShipPlayerMovement.motion(previous,next,ProbeMotion.ORBIT);
             assertEquals(Math.PI/180, motion.angularVelocity(),1e-12);
             assertEquals(4 * Math.PI/180 * next.cosYaw(), motion.linearVelocity().x(),1e-12);
             assertEquals(4 * Math.PI/180 * next.sinYaw(), motion.linearVelocity().z(),1e-12);
         }
-        assertEquals(0,ShipPlayerMovement.motion(next,next,false).angularVelocity());
+        assertEquals(0,ShipPlayerMovement.motion(next,next,ProbeMotion.STILL).angularVelocity());
+        var spin = ShipPlayerMovement.motion(pose,next,ProbeMotion.LEFT);
+        assertEquals(-Math.PI/180,spin.angularVelocity());
+        assertEquals(0,Math.hypot(spin.linearVelocity().x(),spin.linearVelocity().z()));
     }
 
     @Test void translatingAndRotatingWallClipsOnlyTheLocalNormal() {

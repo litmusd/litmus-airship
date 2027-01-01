@@ -35,7 +35,7 @@ final class ShipSyncProbe {
             var player = entry.getKey();
             if (!active.visible(player)) continue;
             var movement = entry.getValue();
-            movement.prepare(player, pose, sample.tick() > 0, (x,y,z) ->
+            movement.prepare(player, pose, active.motion(), (x,y,z) ->
                     DeckPalette.state(image.get(ShipImage.index(x, y, z))));
             movement.apply(player);
         }
@@ -60,6 +60,10 @@ final class ShipSyncProbe {
     }
 
     static int execute(CommandSourceStack source, String action) {
+        return execute(source, action, 0);
+    }
+
+    static int execute(CommandSourceStack source, String action, int degrees) {
         try {
             var level = ShipyardLevel.resolve(source.getServer());
             var yard = ShipyardProbe.of(level);
@@ -77,7 +81,9 @@ final class ShipSyncProbe {
                     if (sync.active != null) throw new IllegalStateException("Stop current run first");
                     SyncDeckFixture.create(level, yard.readyChunk());
                 }
-                case "run" -> {
+                case "pause" -> sync.requireRun().pause();
+                case "yaw" -> sync.requireRun().yaw(degrees);
+                case "run", "resume" -> {
                     yard.readyChunk();
                     sync.requireRun().run();
                 }
