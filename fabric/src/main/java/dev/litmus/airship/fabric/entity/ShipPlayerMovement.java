@@ -101,7 +101,7 @@ public final class ShipPlayerMovement {
         double speed = mode == ProbeMotion.ORBIT ? 4 * omega : 0;
         double yaw = ShipTransform2D.wrapYaw(b.yaw() - a.yaw());
         return new ShipMotionTick(a, b, yaw,
-                new WorldVel(speed * b.cosYaw(), 0, speed * b.sinYaw()), omega);
+                new WorldVel(mode == ProbeMotion.EAST ? .125 : mode == ProbeMotion.WEST ? -.125 : speed * b.cosYaw(), 0, speed * b.sinYaw()), omega);
     }
 
     ShipAttachment advance(ShipCollisionService context, ShipPose pose, WorldPos end, double startY) {

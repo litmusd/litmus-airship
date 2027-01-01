@@ -41,6 +41,8 @@ class ShipPlayerMovementTest {
             assertEquals(4 * Math.PI/180 * next.sinYaw(), motion.linearVelocity().z(),1e-12);
         }
         assertEquals(0,ShipPlayerMovement.motion(next,next,ProbeMotion.STILL).angularVelocity());
+        assertEquals(.125,ShipPlayerMovement.motion(next,next,ProbeMotion.EAST).linearVelocity().x());
+        assertEquals(-.125,ShipPlayerMovement.motion(next,next,ProbeMotion.WEST).linearVelocity().x());
         var spin = ShipPlayerMovement.motion(pose,next,ProbeMotion.LEFT);
         assertEquals(-Math.PI/180,spin.angularVelocity());
         assertEquals(0,Math.hypot(spin.linearVelocity().x(),spin.linearVelocity().z()));

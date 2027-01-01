@@ -84,3 +84,10 @@ Use consecutive received samples before frame coalescing to distinguish orbit,
 in-place turns and holds. A bootstrap alone establishes a stationary baseline.
 Use the instantaneous angular rate and, only during orbit, the tangent of the
 four-block path for release. A stationary hold has no residual velocity.
+
+### Straight dock approach
+
+A stationary probe can shift by an integer −16 to 16 blocks along world X
+with `sync shift <blocks>`. Each tick translates by ±0.125 without rotation.
+Infer that step from consecutive samples and transfer its signed X velocity
+on exit. End with a hold, including on a blocked step.
