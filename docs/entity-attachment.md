@@ -114,3 +114,39 @@ The client applies ship yaw once before movement. Vanilla look packets carry
 the result. The view interpolates only the deck turn, so mouse movement remains
 immediate. On a pose gap the turn follows the deck's snap. Automated tests
 cover the angle and attachment logic. Live camera behavior needs a remote client.
+
+## Phase 0B-3 — Cross between a ship and a stationary dock
+
+Use a disposable overworld on a development server with a matching remote
+client and permission level 3. The dock is permanent. Stopping synchronization
+and releasing the ticket leave the smooth stone and gold blocks in the world.
+
+1. Stand on a full block with open space overhead. Run
+   `/litmus_airship probe activate` and wait for ticking readiness.
+   Run `/litmus_airship sync create` once for a fresh deck.
+2. Run `/litmus_airship sync start`, then `/litmus_airship sync dock`.
+   The dock appears east or west of the deck. The command reports its inner
+   corner and refuses an occupied site.
+3. In survival, run `/tp @s ~ ~9.5 ~`. Walk across the middle of the seam
+   in both directions without jumping. Stop on the dock and run
+   `/litmus_airship sync yaw 45`. The player and view should stay fixed
+   while the deck turns. Wait 45 ticks plus one hold tick.
+4. Run `/litmus_airship sync yaw 0` and wait for the turn to finish.
+   Board again, run `/litmus_airship sync resume` and jump off a free edge
+   to check momentum. Allow room and health for a fall. On a separate pass,
+   let the moving deck carry you toward the gold wall and check for clipping.
+5. Use `/litmus_airship sync pause` and `/litmus_airship sync status`.
+   Setting yaw to zero restores heading only. The orbit moves the pivot.
+   Finish with `/litmus_airship sync stop` and `/litmus_airship probe release`.
+
+### Dedicated server verification on January 1, 2027
+
+A loopback protocol client crossed the seam at X = 8, stayed at X = 8.4
+during a 45° turn and returned to ship support at X = 7.6. Resuming the
+orbit transferred the player back to world support. In a second run the
+player stopped at X ≈ 7.666 beside the gold wall at X = 8. Repeating dock
+installation failed safely. The server also completed a turn from 7° to −10°.
+
+These checks cover server movement. Camera motion, keyboard input and network
+latency still need a remote client. The hull can pass through terrain. Only
+the player's extra displacement is checked against loaded world shapes.

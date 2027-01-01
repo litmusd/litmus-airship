@@ -71,6 +71,24 @@ final class ShipSyncProbe {
             switch (action) {
                 case "status" -> {}
                 case "stop" -> sync.stop();
+                case "dock" -> {
+                    if (source.getLevel().dimension() != Level.OVERWORLD)
+                        throw new IllegalStateException("Build the dock in the overworld");
+                    DockFixture dock;
+                    if (sync.active == null) {
+                        var at = source.getPosition();
+                        dock = DockFixture.plan(at.x,at.y+8,at.z);
+                    } else {
+                        sync.active.requireStationary();
+                        var at = sync.active.sample();
+                        if (Math.abs(at.yaw()) > 1e-10)
+                            throw new IllegalStateException("Set yaw to zero before adding the dock");
+                        dock = DockFixture.plan(at.x(),at.y(),at.z());
+                    }
+                    String result = dock.install(source.getLevel());
+                    source.sendSuccess(Component.literal(result),false);
+                    return 1;
+                }
                 case "cabin" -> {
                     if (sync.active != null) throw new IllegalStateException("Stop current run first");
                     CabinFixture.install(level, yard.readyChunk());

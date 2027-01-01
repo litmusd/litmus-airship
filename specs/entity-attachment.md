@@ -71,3 +71,13 @@ when no legal supported position exists. Check rotated local body contact with
 five-axis SAT as well as vanilla world-axis clearance. Test straight and rotated
 contacts, thin obstacles, unknown cells, walking both ways and a passing ship.
 This protects players. It does not stop the ship itself against terrain.
+
+### Stationary dock fixture
+
+In a disposable overworld, use `sync dock` at the same standing position as
+`sync start` before starting, or with a stopped, level, zero-yaw pose. The
+platform is a real 5 by 7 world floor on the closer of the two X grid edges,
+with a two-block wall at the positive Z end of the inner edge. Keep a central
+passage. The gap is at most half a block. Require integer floor height,
+loaded chunks, world bounds, empty air and no entities throughout the site.
+Never overwrite an existing platform. The dock persists after sync stop.

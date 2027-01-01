@@ -93,7 +93,7 @@ public final class ShipyardProbe extends SavedData {
                     commands.then(Commands.literal("yaw").then(Commands.argument("degrees",
                             IntegerArgumentType.integer(-360,360)).executes(ctx -> ShipSyncProbe.execute(
                                     ctx.getSource(), "yaw", IntegerArgumentType.getInteger(ctx,"degrees")))));
-                    for (String action : new String[]{"create", "cabin", "start", "run", "pause", "resume", "watch", "resync", "stop", "status"})
+                    for (String action : new String[]{"create", "cabin", "dock", "start", "run", "pause", "resume", "watch", "resync", "stop", "status"})
                         commands.then(Commands.literal(action)
                                 .executes(ctx -> ShipSyncProbe.execute(ctx.getSource(), action)));
                     dispatcher.register(
