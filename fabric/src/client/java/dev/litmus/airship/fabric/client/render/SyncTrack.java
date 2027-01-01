@@ -1,6 +1,7 @@
 package dev.litmus.airship.fabric.client.render;
 
 import dev.litmus.airship.core.math.ShipPose;
+import dev.litmus.airship.core.math.ShipTransform2D;
 import dev.litmus.airship.fabric.sync.ShipSyncCodec.*;
 
 import java.util.UUID;
@@ -10,6 +11,8 @@ final class SyncTrack {
     private Sample pending;
     private ShipPose previous, current;
     private long tick, gaps;
+    private float turnDegrees;
+    private boolean snapped;
 
     SyncTrack(UUID id, Sample initial) {
         this.id = id;
@@ -30,15 +33,23 @@ final class SyncTrack {
 
     void tick() {
         previous = current;
+        turnDegrees = 0;
+        snapped = false;
         if (pending == null) return;
         current = pose(pending);
-        if (pending.tick() - tick > 1) {
+        // Compute the full turn before collapsing the render endpoints on a gap.
+        turnDegrees = (float) Math.toDegrees(ShipTransform2D.shortestYawDelta(previous.yaw(), current.yaw()));
+        snapped = pending.tick() - tick > 1;
+        if (snapped) {
             previous = current;
             gaps++;
         }
         tick = pending.tick();
         pending = null;
     }
+
+    float turnDegrees() { return turnDegrees; }
+    boolean snapped() { return snapped; }
 
     ShipPose physicsPose() { return current; }
     boolean orbiting() { return tick > 0; }

@@ -122,4 +122,36 @@ class ShipSyncSessionTest {
         delayed.run();
         assertNull(session.activeId());
     }
+
+    @Test void headingTracksTheRenderedArcAndSnapsOnlyOnGaps() {
+        var track = new SyncTrack(id, new Sample(0,0,0,0,Math.toRadians(179)));
+        assertEquals(0, track.turnDegrees());
+        track.offer(new Pose(id,new Sample(1,0,0,0,Math.toRadians(-179))));
+        track.tick();
+        assertEquals(2, track.turnDegrees(), 1e-5);
+        assertFalse(track.snapped());
+        assertEquals(180, Math.abs(Math.toDegrees(track.frame(.5).yaw())), 1e-5);
+        track.tick();
+        assertEquals(0, track.turnDegrees());
+        track.offer(new Pose(id,new Sample(2,0,0,0,Math.toRadians(179))));
+        track.offer(new Pose(id,new Sample(3,0,0,0,Math.toRadians(175))));
+        track.tick();
+        assertEquals(-6, track.turnDegrees(), 1e-5);
+        assertTrue(track.snapped());
+        assertEquals(175, Math.toDegrees(track.frame(0).yaw()), 1e-5);
+        track.tick();
+        assertFalse(track.snapped());
+        assertEquals(0, track.turnDegrees());
+    }
+
+    @Test void fullOrbitKeepsRelativeHeading() {
+        var track = new SyncTrack(id, sample(0));
+        float heading = 20;
+        for (int i=1; i<=360; i++) {
+            track.offer(new Pose(id,new Sample(i,0,0,0,Math.toRadians(i))));
+            track.tick();
+            heading += track.turnDegrees();
+            assertEquals(20+i,heading,1e-4);
+        }
+    }
 }

@@ -43,3 +43,15 @@ the roof, climb and descend both stairs, and stop at a fence even during a
 normal jump. Repeat motion with changing poses. Keep deck holes and departure
 behavior. Use the fixed dry palette and an unobstructed world. Terrain contact,
 interaction, dynamic push-out and network reconciliation are separate slices.
+
+## Ship-relative view
+
+At the start of a local player tick, add the shortest signed change in ship
+yaw to the player's current heading if already SUPPORTED or SHIP_AIRBORNE.
+Preserve pitch and mouse input. Apply the turn before movement and let vanilla
+send the resulting player rotation. The server must not add it again.
+
+The camera interpolates only this turn with the same endpoints as the deck.
+On a skipped pose the deck and view snap together. Held ticks add zero.
+Boarding preserves the incoming world heading, and after release the last
+heading persists without further turns. Never carry a turn across sessions.
