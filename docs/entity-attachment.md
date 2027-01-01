@@ -56,7 +56,48 @@ A displacement over two blocks on any axis clears an existing attachment as
 an external relocation. Smaller corrections share the walking path. This
 heuristic is for the test fixture. There is no custom movement protocol.
 
-Only full collision blocks in the bottom layer provide support. The fixture
-does not resolve walls, ceilings, steps or contact with overworld obstacles.
-Do not run this experiment through terrain. The next slice should exercise
-local collision shapes at doors, stairs and fences.
+For the original Phase 0B-1 trial, only full collision blocks in the bottom layer provided support. The fixture
+did not resolve walls, ceilings, steps or contact with overworld obstacles.
+Do not run this experiment through terrain. See the cabin trial below.
+
+## Phase 0B-2 — Test the cabin from a second device
+
+Use matching builds on the development server and the remote Fabric client.
+An older client cannot decode the six new block states. Use an isolated test
+world, a level 3 operator or higher, survival mode and clear space overhead.
+Keep offline development servers off public networks.
+
+Run these commands in player chat. After activation, wait for ticking readiness
+before creating the deck. Skip creation if you already have the pristine flat
+deck. Stop any active run before installing the cabin. Installation refuses
+changed floors or occupied space above the deck. Install once per fixture.
+
+```mcfunction
+/litmus_airship probe activate
+/litmus_airship sync create
+/litmus_airship sync cabin
+/litmus_airship sync start
+/tp @s ~0.5 ~9.5 ~0.5 0 0
+```
+
+Stay still between start and teleport. You should land facing south, centered
+on the open door. Walk forward through it and into the back wall. Jump inside
+to check the two-block ceiling. Return outside. Facing the entrance, look to
+your right for the stairs and behind you to the left for the fence. Try both
+directions on the stairs and jump against the fence. Run
+`/litmus_airship sync run` and repeat during the orbit. After stopping and
+starting again the pivot changes to the new start position. The cabin remains
+in the Shipyard. Release the ticket with `/litmus_airship probe release`.
+
+### Checks on January 1, 2027
+
+The dedicated loopback server installed the cabin, refused a second installation,
+and confirmed both door halves, the second stair, a connected fence and the roof
+with vanilla block queries. The server then released the ticket and stopped.
+Automated tests used the vanilla shapes for movement, including 0° and 45°
+doorway crossings, a rotating wall, low headroom, stair support, roof boarding,
+fences and deck exits. The full build passed 20 core and 45 Fabric tests.
+
+Remote player movement and rendering still need a live client trial. The door
+stays open. Terrain collision, block interaction and latency compensation remain
+outside this experiment.
