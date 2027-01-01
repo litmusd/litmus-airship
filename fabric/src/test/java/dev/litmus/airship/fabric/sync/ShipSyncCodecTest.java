@@ -91,7 +91,7 @@ class ShipSyncCodecTest {
             assertEquals(expected.get(i), state.toString().replace("Block{minecraft:", "").replace("}", ""));
             assertEquals(i + 6, DeckPalette.index(state));
         }
-        for (var block : List.of(Blocks.DIRT, Blocks.CHEST))
+        for (var block : List.of(Blocks.SAND, Blocks.CHEST, Blocks.WATER))
             assertThrows(IllegalStateException.class, () -> DeckPalette.index(block.defaultBlockState()));
     }
 }

@@ -1,12 +1,14 @@
 package dev.litmus.airship.fabric.sync;
 
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Items;
 import net.minecraft.core.Direction;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.*;
 import net.minecraft.world.level.block.state.BlockState;
 
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import java.util.List;
+import java.util.*;
 
 /** Shared mapping for fixture states in the development protocol. */
 public final class DeckPalette {
@@ -41,13 +43,54 @@ public final class DeckPalette {
                 net.minecraft.core.BlockPos.ZERO);
     }
 
+    // Keep the original fixture codes stable. The remaining byte codes stay reserved.
+    private static final int FIRST = 256;
+    private static final List<BlockState> EXTRA_STATES = BuiltInRegistries.BLOCK.stream()
+            .filter(block -> BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals("minecraft"))
+            .flatMap(block -> block.getStateDefinition().getPossibleStates().stream())
+            .filter(DeckPalette::buildingState)
+            .filter(state -> !STATES.contains(state))
+            .sorted(Comparator.comparing(BlockState::toString))
+            .toList();
+    private static final Map<BlockState,Integer> CODES = codes();
+
+    private static Map<BlockState,Integer> codes() {
+        if (FIRST+EXTRA_STATES.size()>65536) throw new IllegalStateException("Ship palette overflow");
+        var map = new IdentityHashMap<BlockState,Integer>();
+        for (int i=0;i<STATES.size();i++) map.put(STATES.get(i),i);
+        for (int i=0;i<EXTRA_STATES.size();i++) map.put(EXTRA_STATES.get(i),FIRST+i);
+        return Collections.unmodifiableMap(map);
+    }
+
+    private static boolean buildingState(BlockState state) {
+        var block = state.getBlock();
+        if (!state.getFluidState().isEmpty() || state.hasBlockEntity() || block.asItem()==Items.AIR
+                || state.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
+                        net.minecraft.core.BlockPos.ZERO)<0) return false;
+        if (block.getClass()==Block.class)
+            return state.getProperties().isEmpty() && supportsPlayer(state);
+        return block instanceof RotatedPillarBlock || block instanceof AbstractGlassBlock
+                || block instanceof StairBlock || block instanceof SlabBlock || block instanceof FenceBlock
+                || block instanceof LanternBlock || block.getClass()==TorchBlock.class
+                || block.getClass()==WallTorchBlock.class;
+    }
+
+    public static boolean editable(BlockState state) {
+        return CODES.containsKey(state) && buildingState(state);
+    }
+
+    static boolean extended(int index) {
+        return index>=FIRST && index-FIRST<EXTRA_STATES.size();
+    }
+
     public static BlockState state(int index) {
+        if (extended(index)) return EXTRA_STATES.get(index-FIRST);
         return STATES.get(index);
     }
 
-    public static byte index(BlockState state) {
-        int index = STATES.indexOf(state);
-        if (index < 0) throw new IllegalStateException("Deck contains an unsupported block");
-        return (byte) index;
+    public static int index(BlockState state) {
+        var index = CODES.get(state);
+        if (index==null) throw new IllegalStateException("Deck contains an unsupported block");
+        return index;
     }
 }

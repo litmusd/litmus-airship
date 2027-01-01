@@ -5,9 +5,47 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import dev.litmus.airship.fabric.sync.ShipImage.Edit;
 import java.util.*;
+import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.Test;
 
 class ShipUpdateCodecTest {
+    @Test void requiredFamilies() {
+        for (var block : List.of(Blocks.STONE,Blocks.GOLD_BLOCK,Blocks.COBBLESTONE,Blocks.BRICKS,
+                Blocks.OAK_PLANKS,Blocks.DARK_OAK_LOG,Blocks.WHITE_WOOL,Blocks.GLASS,
+                Blocks.RED_STAINED_GLASS,Blocks.STONE_SLAB,Blocks.OAK_STAIRS,Blocks.OAK_FENCE,
+                Blocks.TORCH,Blocks.WALL_TORCH,Blocks.LANTERN,Blocks.SOUL_LANTERN))
+            assertTrue(DeckPalette.editable(block.defaultBlockState()),block.toString());
+        for (var block : List.of(Blocks.CHEST,Blocks.WATER,Blocks.SAND,Blocks.FURNACE,
+                Blocks.PISTON,Blocks.BEDROCK,Blocks.REDSTONE_TORCH))
+            assertFalse(DeckPalette.editable(block.defaultBlockState()),block.toString());
+        assertFalse(DeckPalette.editable(Blocks.STONE_SLAB.defaultBlockState().setValue(
+                net.minecraft.world.level.block.SlabBlock.WATERLOGGED,true)));
+    }
+    @org.junit.jupiter.api.BeforeAll static void bootstrap() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    @Test void extendedRegistryRoundTrips() {
+        var cells = new int[ShipImage.SIZE];
+        int count = 0;
+        for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            for (var state : block.getStateDefinition().getPossibleStates()) {
+                if (!DeckPalette.editable(state)) continue;
+                int code = DeckPalette.index(state);
+                assertSame(state,DeckPalette.state(code));
+                cells[count++%cells.length] = code;
+            }
+        }
+        assertTrue(count>256);
+        var start = new Bootstrap(id,new ShipSyncCodec.Sample(1,0,0,0,0),0,new ShipImage(cells));
+        var read = (Bootstrap)decode(Channel.START,encode(start));
+        for (int i=0;i<cells.length;i++) assertEquals(cells[i],read.image().get(i));
+        var delta = new Delta(id,0,1,List.of(new Edit(0,DeckPalette.index(
+                net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState()))));
+        assertTrue(delta.edits().get(0).state()>255);
+        assertEquals(delta,decode(Channel.DELTA,encode(delta)));
+    }
     final UUID id = new UUID(0, 1);
 
     @Test void goldenAndInvalid() {

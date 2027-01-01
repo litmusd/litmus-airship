@@ -20,7 +20,7 @@ class ImageTest {
                 .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING,
                         net.minecraft.core.Direction.EAST);
         assertNotNull(SyncDeckFixture.scan(i -> cells[i]).moving());
-        cells[1023] = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+        cells[1023] = net.minecraft.world.level.block.Blocks.SAND.defaultBlockState();
         assertTrue(assertThrows(IllegalStateException.class, () -> SyncDeckFixture.scan(i -> cells[i]))
                 .getMessage().contains("(7,3,7)"));
     }

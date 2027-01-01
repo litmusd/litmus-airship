@@ -98,8 +98,8 @@ Run `./gradlew :core:test :fabric:build` and repeat the [development server and 
 
 | ID | Exercise | Required observation |
 | --- | --- | --- |
-| SU01 | Perform the three interior edits above during motion. | Local (-4, 0, -4) shows gold, a hole, then stone. Each edit sends one 37-byte delta and rebuilds one section. No new snapshot or pose reset. |
-| SU02 | Write repeatedly within one tick, revert a cell, then change two cells in one section. | Reverted cell omitted. Two final changes produce one 40-byte batch and one rebuild. No net change produces none. |
+| SU01 | Perform the three interior edits above during motion. | Local (-4, 0, -4) shows gold, a hole, then stone. Each edit sends one 38-byte delta and rebuilds one section. No new snapshot or pose reset. |
+| SU02 | Write repeatedly within one tick, revert a cell, then change two cells in one section. | Reverted cell omitted. Two final changes produce one 42-byte batch and one rebuild. No net change produces none. |
 | SU03 | Edit local (-1, 0, 4), then (-1, 0, -1) in separate frames. Empty and refill one section. | Two then four sections invalidated. No stale seam faces, lost edits or leaked buffers. |
 | SU04 | Test wrong UUID, duplicate, stale, truncated, unsorted, oversized, unknown palette and skipped revision inputs. | No partial application or rewind. Resync restores the latest image without disturbing other viewers. |
 | SU05 | Toggle the lamp and extend and retract the piston. Introduce an unsupported block and simulate timeout. | Settled states match server observations. No transient hole, partial push or silent substitution. Invalid fixtures stop with a diagnostic. |
@@ -114,7 +114,7 @@ Matching development builds extend the unsigned 16-bit palette without changing 
 or frame lengths. IDs 12 and 13 are the lower and upper halves of an open north-facing
 oak door with left hinge and no power. ID 14 is a straight bottom stone stair facing
 south. IDs 15–17 are dry oak fences connected east, east and west, or west respectively.
-Other variants remain unsupported. Use the same build on both devices.
+Codes 18–255 are reserved. From 256 upward, use the matching vanilla 1.19.4 registry states sorted by canonical block name and properties. Include dry static cubes, pillars, glass, stairs, slabs, fences, torches and lanterns. Keep fixture codes for duplicate states. Use matching builds on both devices.
 
 With the run stopped, `sync cabin` requires an unmodified marked floor and air in
 all three layers above it. Check the complete volume before writing. Preserve
