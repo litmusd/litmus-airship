@@ -26,6 +26,7 @@ public final class ShipPlayerMovement {
     private ProbeMotion mode;
     private double previousY;
     private float renderTurn;
+    private boolean docked;
 
     /** Only the owning client turns. Vanilla sends its resulting absolute yaw to the server. */
     public float turnWithShip(Player player, float degrees, boolean snapped) {
@@ -125,6 +126,43 @@ public final class ShipPlayerMovement {
         return result;
     }
 
+    ShipAttachment advance(ShipCollisionService context, ShipPose pose, WorldPos end, double startY,
+            WorldBoundary.Cells cells) {
+        docked = false;
+        var next = advance(context,pose,end,startY);
+        if (next == null) return null;
+        var terrain = WorldBoundary.collect(end,projected,context.radius(),context.height(),cells);
+        // Vanilla already handled walking and landing on world terrain. Never drag those feet.
+        if (terrain == null || terrain.supports(end)) {
+            attachment = null;
+            return null;
+        }
+        var safe = terrain.clip(end,projected,pose);
+        if (safe == null) {
+            attachment = null;
+            return null;
+        }
+        if (!safe.equals(projected)) {
+            // Integrate only the physical correction, never round-trip the whole projection.
+            var offset = pose.toLocal(new WorldVec(safe.x()-projected.x(),0,safe.z()-projected.z()));
+            var q = next.feet();
+            var corrected = new LocalPos(q.x()+offset.x(),q.y(),q.z()+offset.z());
+            if (!context.clear(corrected) || (supported() && !context.supports(corrected))) {
+                attachment = null;
+                return null;
+            }
+            next = new ShipAttachment(next.state(),corrected);
+            if (attachment != null) attachment = next;
+            projected = safe;
+        }
+        if (terrain.supports(projected)) {
+            docked = true;
+            attachment = null;
+            return new ShipAttachment(WORLD,next.feet());
+        }
+        return next;
+    }
+
     public void apply(Player player) {
         if (!eligible(player)) {
             attachment = null;
@@ -133,13 +171,15 @@ public final class ShipPlayerMovement {
         var old = attachment == null ? WORLD : attachment.state();
         var tick = motion(previous == null ? current : previous, current, mode);
         previous = current;
-        var next = advance(deck, current, position(player), previousY);
+        var terrain = new LoadedTerrain(player.level,
+                net.minecraft.world.phys.shapes.CollisionContext.of(player));
+        var next = advance(deck, current, position(player), previousY, terrain);
         previousY = player.getY();
         if (next == null) return;
         if (!player.level.isClientSide && old != next.state())
             LitmusAirshipMod.LOGGER.info("Deck {} -> {} at {}", old, next.state(), next.feet());
         player.setPos(projected.x(), projected.y(), projected.z());
-        player.setOnGround(supported());
+        player.setOnGround(supported() || docked);
         var velocity = player.getDeltaMovement();
         if (collision != null && (collision.blockX() || collision.blockZ() || collision.ceiling())) {
             var v = current.toLocal(new WorldVec(velocity.x, velocity.y, velocity.z));
@@ -150,7 +190,7 @@ public final class ShipPlayerMovement {
             player.horizontalCollision |= collision.blockX() || collision.blockZ();
             player.verticalCollision |= collision.ceiling();
         }
-        if (supported()) {
+        if (supported() || docked) {
             player.verticalCollision = player.verticalCollisionBelow = true;
             player.fallDistance = 0;
             if (velocity.y < 0) player.setDeltaMovement(velocity.x, 0, velocity.z);

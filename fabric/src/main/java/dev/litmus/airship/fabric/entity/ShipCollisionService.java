@@ -48,6 +48,13 @@ public record ShipCollisionService(BlocksAt blocks, double radius, double height
         return Shapes.collide(Y, box, shapes, -CONTACT_SLOP) > -CONTACT_SLOP;
     }
 
+    boolean clear(LocalPos feet) {
+        var body = box(feet).deflate(SHAPE_EPSILON);
+        for (var shape : shapes(body)) for (var part : shape.toAabbs())
+            if (body.intersects(part)) return false;
+        return true;
+    }
+
     public boolean supports(LocalPos feet) {
         var box = box(feet);
         return supported(box, shapes(box));

@@ -55,3 +55,19 @@ The camera interpolates only this turn with the same endpoints as the deck.
 On a skipped pose the deck and view snap together. Held ticks add zero.
 Boarding preserves the incoming world heading, and after release the last
 heading persists without further turns. Never carry a turn across sessions.
+
+## Phase 0B-3 — Player crossings
+
+After vanilla movement and before applying the projected pose, check stationary
+world collision boxes. Actual support under the world footprint takes priority
+over deck support, including when a passing ship overlaps a dock. Keep vanilla
+movement on the dock, without adding ship velocity. Board only on contact after
+leaving world support. Do not use the outer hull bounds as evidence of support.
+Normal airborne exits retain the one-time velocity transfer.
+
+Clip additional ship displacement against loaded world shapes. Never fetch
+missing chunks. Refuse projection through unknown terrain or a conflicting solid
+when no legal supported position exists. Check rotated local body contact with
+five-axis SAT as well as vanilla world-axis clearance. Test straight and rotated
+contacts, thin obstacles, unknown cells, walking both ways and a passing ship.
+This protects players. It does not stop the ship itself against terrain.
