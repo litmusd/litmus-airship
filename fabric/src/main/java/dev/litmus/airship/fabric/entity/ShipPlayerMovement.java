@@ -27,6 +27,23 @@ public final class ShipPlayerMovement {
     private double previousY;
     private float renderTurn;
     private boolean docked;
+
+    boolean external(Player player) {
+        return deck!=null && (attachment==null || !eligible(player));
+    }
+
+    net.minecraft.world.phys.Vec3 clipExternal(Player player, net.minecraft.world.phys.Vec3 delta) {
+        var start = position(player);
+        var body = new ShipCollisionService(deck.blocks(),player.getBbWidth()*.5,player.getBbHeight(),0);
+        var result = ShipExternalCollision.clip(body,current,start,delta);
+        if (result==delta || result.x==delta.x && result.z==delta.z) return result;
+        // Sliding on a rotated wall may introduce a new world-axis displacement.
+        var end = new WorldPos(start.x()+result.x,start.y()+result.y,start.z()+result.z);
+        var terrain = WorldBoundary.collect(start,end,body.radius(),body.height(),
+                new LoadedTerrain(player.level,net.minecraft.world.phys.shapes.CollisionContext.of(player)));
+        return terrain!=null && end.equals(terrain.clip(start,end,current))
+                ? result : net.minecraft.world.phys.Vec3.ZERO;
+    }
     WorldPos projected() { return projected; }
     ShipCollisionService.Result collision() { return collision; }
     boolean docked() { return docked; }

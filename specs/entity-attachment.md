@@ -3,7 +3,7 @@
 Use the existing development fixture in an unobstructed test area. The server owns
 the attachment. The watching local player predicts the same surface contact from
 the synchronized image and tick pose. Keep vanilla movement packets and validation.
-Only walking players participate. Exclude spectators, passengers, flight and death.
+Only walking players attach. Flying players collide without attaching. Exclude spectators, passengers and dead players.
 
 ## Contact and motion
 
@@ -114,3 +114,13 @@ with the cabin before landing. Resolve other arrivals on descending contact.
 Apply friction on support and transfer motion once on exit. A hole or a
 stopped session must leave gravity enabled. Preserve vanilla item lifetime,
 merging, pickup delay and inventory transfer. Skip fluids and no-gravity items.
+
+## Phase 0B-7 — External collision
+
+For a synchronized player outside attachment, including creative flight,
+test the full body against the current local block shapes before accepting
+movement. Sweep each axis in short steps to handle diagonal approaches.
+The underside clips ascent at head height. Permit a centered passage through
+an opening with enough clearance. Test the same movement on the server before
+vanilla can restore a packet endpoint. Reject invalid travel by correcting to
+the previous position. Keep spectator bypass and ordinary landing attachment.
