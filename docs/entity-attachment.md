@@ -160,7 +160,7 @@ for clearance. Try the turn again. It should now complete in open space.
 The editable materials are stone, gold blocks and red, yellow or blue
 concrete. The fixture allows three layers above the original floor. Other
 materials and multi-block mechanisms are outside this test. The outline and
-hand swing give targeting feedback. There is no mining crack overlay yet.
+hand swing give targeting feedback. Survival mining shows progressive cracks.
 
 ### Dedicated server verification on January 1, 2027
 
@@ -176,3 +176,28 @@ pivot at X = 0 and the rider at X = 0.5. The server consumed one of four
 stones, accepted mining with one durability point used and published another
 placement between motion samples 44 and 45. The trial used protocol packets.
 Mouse controls and visual alignment need a graphical client.
+
+### Phase 0B-6 — Sneaking, mining feedback and dropped items
+
+Use matching client and development server builds. In survival, move into
+open space away from the dock before testing turns.
+
+1. Hold Shift and walk forward and diagonally. Approach a free edge and a
+   one-block hole. Expect slow walking and a stop before losing support.
+   Repeat on a turn, then check a level dock crossing in both directions.
+2. Place stone two blocks away on intact flooring. Start mining by hand
+   to see the cracks clearly. Release attack halfway through, then switch
+   targets. The old cracks should disappear. Finish with a pickaxe and
+   check the break sound, particles and cobblestone. A second player using
+   `/litmus_airship sync watch` should see the same progress.
+3. Stand clear of the drop. Press Q to throw another stack toward a cabin
+   wall. Use `/litmus_airship sync shift 3` and, after the shift stops,
+   `/litmus_airship sync yaw 90`. Resting items should stay on their local
+   blocks. Walk over one to pick it up. Remove support below another to
+   check that it falls. A drop over open air can fall through immediately.
+
+A dedicated server trial with a protocol client received stages 0–9 and a
+clear. Cobblestone stayed at Y = −51 through a three-block shift and 90°
+turn, then fell to Y = −60 through an opening. Two stone items merged and
+were picked up together. A gold block item fell on ticket release. These
+checks did not exercise a graphical client or real keyboard input.

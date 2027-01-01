@@ -26,13 +26,17 @@ final class ShipMiningRenderer {
         miners.values().removeIf(c -> c.expires<=tick);
     }
 
+    Map<Integer,Integer> stages() {
+        var stages = new HashMap<Integer,Integer>();
+        for (var c : miners.values()) stages.merge(c.index,c.stage,Math::max);
+        return stages;
+    }
+
     void draw(WorldRenderContext ctx, UUID id, ShipyardClientChunkStore<BlockState> data) {
         if (miners.isEmpty() || ctx.consumers()==null) return;
         var view = new ShipLocalBlockView(id,data);
         var stack = ctx.matrixStack();
-        var stages = new HashMap<Integer,Integer>();
-        for (var c : miners.values()) stages.merge(c.index,c.stage,Math::max);
-        stages.forEach((index,stage) -> {
+        stages().forEach((index,stage) -> {
             var p = ShipTarget.local(index);
             var state = view.getBlockState(p);
             if (state.isAir()) return;

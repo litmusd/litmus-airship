@@ -23,3 +23,16 @@ breaks instantly without drops or stack consumption.
 On the client, outline the selected shape with the deck's render transform.
 Forward attack, held attack and block use through the session while it owns
 the nearest hit. Keep normal world input when the ship is absent or occluded.
+
+### Mining feedback
+
+Each accepted survival mining tick broadcasts a 31-byte `mining_v1` message
+to compatible visible watchers. Encode ship UUID, geometry revision (long),
+miner entity ID (int), local cell (unsigned short) and signed stage 0–9 or
+−1 to clear. A client cancellation on the same channel carries only the
+16-byte ship UUID and resets only the sender's progress. Ignore stale runs
+and revisions. Render the highest current stage per cell using the frame's
+deck transform. Clear on release, replacement, geometry change, session end
+or five client ticks without refresh. Successful breaks emit vanilla sound
+and particles at the transformed cell center. Spawn harvested stacks there
+with normal pickup delay.
