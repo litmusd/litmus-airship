@@ -101,3 +101,16 @@ fences and deck exits. The full build passed 20 core and 45 Fabric tests.
 Remote player movement and rendering still need a live client trial. The door
 stays open. Terrain collision, block interaction and latency compensation remain
 outside this experiment.
+
+### Check ship-relative heading on the remote client
+
+Board before starting the orbit. Face the cabin entrance, start the orbit and
+leave the mouse still for one turn (360 server ticks). The entrance should
+stay centered. Jump, look up and down, turn toward a different landmark and
+repeat in third person. Walking forward should follow the new heading.
+After walking off, the world heading should stay steady as the ship turns.
+
+The client applies ship yaw once before movement. Vanilla look packets carry
+the result. The view interpolates only the deck turn, so mouse movement remains
+immediate. On a pose gap the turn follows the deck's snap. Automated tests
+cover the angle and attachment logic. Live camera behavior needs a remote client.

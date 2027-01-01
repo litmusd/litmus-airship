@@ -24,6 +24,35 @@ public final class ShipPlayerMovement {
     private ShipPose current;
     private boolean orbiting;
     private double previousY;
+    private float renderTurn;
+
+    /** Only the owning client turns. Vanilla sends its resulting absolute yaw to the server. */
+    public float turnWithShip(Player player, float degrees, boolean snapped) {
+        float turn = beginTurn(eligible(player) ? degrees : 0, snapped);
+        if (turn != 0) {
+            player.setYRot(player.getYRot() + turn);
+            player.yHeadRot += turn;
+            player.yBodyRot += turn;
+        }
+        return turn;
+    }
+
+    float beginTurn(float degrees, boolean snapped) {
+        float turn = attachment == null ? 0 : degrees;
+        renderTurn = snapped ? 0 : turn;
+        return turn;
+    }
+
+    public static float viewYaw(Player player, float vanilla, float partialTick) {
+        var movement = ((Holder) player).airship$getMovement();
+        if (movement == null || movement.renderTurn == 0 || !eligible(player)) return vanilla;
+        return movement.frameYaw(vanilla, partialTick);
+    }
+
+    /** LocalPlayer normally returns current yaw even between ticks. Keep mouse input immediate. */
+    float frameYaw(float vanilla, float partialTick) {
+        return vanilla - (1 - partialTick) * renderTurn;
+    }
 
     public static void bind(Player player, ShipPlayerMovement movement) {
         ((Holder) player).airship$setMovement(movement);

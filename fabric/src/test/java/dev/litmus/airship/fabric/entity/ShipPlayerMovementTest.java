@@ -60,4 +60,25 @@ class ShipPlayerMovementTest {
             end = pose.toWorld(a.feet());
         }
     }
+
+    @Test void turnOnlyWhileAttachedAndKeepMouseInputImmediate() {
+        var movement = new ShipPlayerMovement();
+        var deck = new ShipCollisionService((x,y,z) -> DeckPalette.state(y == 0 ? 0 : 4), .3,1.8,.6);
+        var pose = new ShipPose(0,0,0,0);
+        assertEquals(0, movement.beginTurn(90,false));
+        movement.advance(deck,pose,new WorldPos(7,1,0),2);
+        assertEquals(30, movement.frameYaw(30,.5f));
+        float yaw = 30 + movement.beginTurn(10,false);
+        yaw += 3; // mouse movement between frames
+        assertEquals(33, movement.frameYaw(yaw,0));
+        assertEquals(38, movement.frameYaw(yaw,.5f));
+        assertEquals(43, movement.frameYaw(yaw,1));
+        movement.advance(deck,pose,new WorldPos(7,1.42,0),1);
+        yaw += movement.beginTurn(-8,true);
+        assertEquals(35, movement.frameYaw(yaw,0));
+        assertEquals(35, movement.frameYaw(yaw,1));
+        movement.advance(deck,pose,new WorldPos(8.6,1.5,0),1.42);
+        assertEquals(0, movement.beginTurn(12,false));
+        assertEquals(35, movement.frameYaw(yaw,.5f));
+    }
 }
