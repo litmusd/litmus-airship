@@ -69,3 +69,18 @@ Write deterministic tests before implementation. Run `./gradlew :core:test :fabr
 | SS06 | Reload resources, stop, restart, release ticket, disconnect and change worlds. Queue old work across teardown. | Reload uses retained data. Each teardown leaves zero live buffers and no stale draws. Rejoining requires a fresh subscription. Synthetic mode still works independently. |
 
 Advance to Phase 0A-5 after SS01–06 pass. The dual-client simulated-latency review remains mandatory after Phase 0C.
+
+## Phase 0B-3 pose controls
+
+Keep the existing pose message and increasing sample number. The number now
+counts publications, including a single repeated pose to signal a stop. A pause
+freezes the pivot and yaw, keeps viewers and geometry live, and ends any turn.
+Resume continues the one-degree orbit tangent to the current yaw with no jump.
+While stationary, yaw accepts an absolute integer degree target in [−360,360].
+Turn in place by at most one degree per tick along the shortest signed arc and
+hold at the target. Reject a competing motion command until paused or settled.
+
+Use consecutive received samples before frame coalescing to distinguish orbit,
+in-place turns and holds. A bootstrap alone establishes a stationary baseline.
+Use the instantaneous angular rate and, only during orbit, the tangent of the
+four-block path for release. A stationary hold has no residual velocity.

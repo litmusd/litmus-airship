@@ -3,6 +3,7 @@ package dev.litmus.airship.fabric.shipyard;
 import dev.litmus.airship.core.math.ShipTransform2D;
 import dev.litmus.airship.fabric.sync.ShipUpdateCodec.*;
 import dev.litmus.airship.fabric.sync.ShipImage;
+import dev.litmus.airship.fabric.sync.ProbeMotion;
 import dev.litmus.airship.fabric.sync.ShipSyncCodec.*;
 
 import java.util.*;
@@ -31,7 +32,11 @@ final class SyncRun<V> {
     }
 
     private final UUID id = UUID.randomUUID();
-    private final Sample origin;
+    private Sample origin;
+    private int orbitStep;
+    private int turnLeft;
+    private boolean publishHold;
+    private ProbeMotion motion = ProbeMotion.STILL;
     private Geometry geometry;
     private final Map<V, Viewer> viewers = new HashMap<>();
     private final ToDoubleBiFunction<V, Sample> distanceSquared;
@@ -111,8 +116,51 @@ final class SyncRun<V> {
     }
 
     void run() {
-        if (moving) throw new IllegalStateException("Already moving");
+        requireStationary();
+        origin = current;
+        orbitStep = 0;
         moving = true;
+    }
+
+    void requireStationary() {
+        if (moving || turnLeft != 0) throw new IllegalStateException("Pause the ship first");
+    }
+
+    void pause() {
+        publishHold |= moving || turnLeft != 0;
+        moving = false;
+        turnLeft = 0;
+    }
+
+    void yaw(int degrees) {
+        requireStationary();
+        double arc = ShipTransform2D.shortestYawDelta(current.yaw(), Math.toRadians(degrees));
+        turnLeft = (int)Math.round(Math.toDegrees(arc));
+    }
+
+    ProbeMotion motion() { return motion; }
+
+    private boolean advancePose() {
+        if (!moving && turnLeft == 0 && !publishHold) return false;
+        var before = current;
+        long tick = Math.incrementExact(current.tick());
+        publishHold = false;
+        if (moving) {
+            orbitStep = (orbitStep + 1) % 360;
+            double angle = origin.yaw() + 2 * Math.PI * orbitStep / 360;
+            current = new Sample(tick, origin.x() + 4 * (Math.sin(angle) - Math.sin(origin.yaw())),
+                    origin.y(), origin.z() + 4 * (Math.cos(origin.yaw()) - Math.cos(angle)),
+                    ShipTransform2D.wrapYaw(angle));
+        } else {
+            int step = Integer.signum(turnLeft);
+            turnLeft -= step;
+            publishHold = step != 0 && turnLeft == 0;
+            double yaw = step == 0 ? current.yaw()
+                    : Math.toRadians(Math.round(Math.toDegrees(current.yaw())) + step);
+            current = new Sample(tick,current.x(),current.y(),current.z(),ShipTransform2D.wrapYaw(yaw));
+        }
+        motion = ProbeMotion.between(before,current);
+        return true;
     }
 
     void hold(String reason) {
@@ -131,12 +179,7 @@ final class SyncRun<V> {
     }
 
     private void deliver(Delta delta) {
-        if (moving) {
-            long tick = Math.incrementExact(current.tick());
-            double angle = 2 * Math.PI * (tick % 360) / 360;
-            current = new Sample(tick, origin.x() + 4 * Math.sin(angle), origin.y(),
-                    origin.z() + 4 * (1 - Math.cos(angle)), ShipTransform2D.wrapYaw(angle));
-        }
+        boolean publish = advancePose();
         var pose = new Pose(id, current);
         viewers.forEach((viewer, state) -> {
             double d2 = distanceSquared.applyAsDouble(viewer, current);
@@ -160,7 +203,7 @@ final class SyncRun<V> {
                 state.bytes += 34 + 3L * delta.edits().size();
                 batches++;
             }
-            if (moving && state.delivery.send(pose)) {
+            if (publish && state.delivery.send(pose)) {
                 state.poses++;
                 poses++;
             }
@@ -168,7 +211,7 @@ final class SyncRun<V> {
     }
 
     String status() {
-        return "ship=" + id + " " + current + " moving=" + moving + " viewers=" + viewers.size()
+        return "ship=" + id + " " + current + " moving=" + moving + " turnRemaining=" + turnLeft + " viewers=" + viewers.size()
                 + " snapshots=" + snapshots + " poses=" + poses + " revision=" + (geometry == null ? "pending" : geometry.revision())
                 + " batches=" + batches + " scans=" + scans + " meanNs=" + nanos / Math.max(1, scans)
                 + " subscriptions=" + viewers;
