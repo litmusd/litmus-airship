@@ -19,7 +19,8 @@ public final class ShipPlayerMovement {
     private ShipAttachment attachment;
     private ShipPose previous;
     private WorldPos projected;
-    private ShipPhysicsContext deck;
+    private ShipCollisionService deck;
+    private ShipCollisionService.Result collision;
     private ShipPose current;
     private boolean orbiting;
     private double previousY;
@@ -28,10 +29,11 @@ public final class ShipPlayerMovement {
         ((Holder) player).airship$setMovement(movement);
     }
 
-    public void prepare(Player player, ShipPose pose, boolean orbiting, ShipPhysicsContext.Floor floor) {
+    public void prepare(Player player, ShipPose pose, boolean orbiting, ShipCollisionService.BlocksAt blocks) {
         current = pose;
         this.orbiting = orbiting;
-        deck = new ShipPhysicsContext(floor, player.getBbWidth() * .5);
+        deck = new ShipCollisionService(blocks, player.getBbWidth() * .5,
+                player.getBbHeight(), player.maxUpStep());
         if (previous == null || player.level.isClientSide) previousY = player.getY();
     }
 
@@ -46,7 +48,7 @@ public final class ShipPlayerMovement {
         var movement = ((Holder) entity).airship$getMovement();
         if (movement == null || !movement.supported() || !eligible(player)) return vanilla;
         // Re-check the actual packet destination before granting support.
-        return movement.deck.board(movement.current, position(player), player.getY()) == null;
+        return !movement.deck.supports(movement.current.toLocal(position(player)));
     }
 
     private static boolean eligible(Player p) {
@@ -72,7 +74,8 @@ public final class ShipPlayerMovement {
                 new WorldVel(4 * omega * b.cosYaw(), 0, 4 * omega * b.sinYaw()), omega);
     }
 
-    ShipAttachment advance(ShipPhysicsContext context, ShipPose pose, WorldPos end, double startY) {
+    ShipAttachment advance(ShipCollisionService context, ShipPose pose, WorldPos end, double startY) {
+        collision = null;
         if (attachment == null) {
             attachment = context.board(pose, end, startY);
         } else {
@@ -83,7 +86,8 @@ public final class ShipPlayerMovement {
                 attachment = null;
                 return null;
             }
-            attachment = attachment.move(context, pose.toLocal(change));
+            collision = context.move(attachment, pose.toLocal(change));
+            attachment = collision.attachment();
         }
         if (attachment == null) return null;
         projected = pose.toWorld(attachment.feet());
@@ -108,6 +112,15 @@ public final class ShipPlayerMovement {
         player.setPos(projected.x(), projected.y(), projected.z());
         player.setOnGround(supported());
         var velocity = player.getDeltaMovement();
+        if (collision != null && (collision.blockX() || collision.blockZ() || collision.ceiling())) {
+            var v = current.toLocal(new WorldVec(velocity.x, velocity.y, velocity.z));
+            var clipped = current.toWorld(new LocalVec(collision.blockX() ? 0 : v.x(),
+                    collision.ceiling() ? Math.min(0,v.y()) : v.y(), collision.blockZ() ? 0 : v.z()));
+            player.setDeltaMovement(clipped.x(),clipped.y(),clipped.z());
+            velocity = player.getDeltaMovement();
+            player.horizontalCollision |= collision.blockX() || collision.blockZ();
+            player.verticalCollision |= collision.ceiling();
+        }
         if (supported()) {
             player.verticalCollision = player.verticalCollisionBelow = true;
             player.fallDistance = 0;

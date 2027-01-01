@@ -1,4 +1,4 @@
-# Phase 0B-1 — One player on the synchronized deck
+# Phase 0B — One player on the synchronized deck
 
 Use the existing development fixture in an unobstructed test area. The server owns
 the attachment. The watching local player predicts the same surface contact from
@@ -25,5 +25,21 @@ Only walking players participate. Exclude spectators, passengers, flight and dea
 Exercise standing, walking, jumping, landing, leaving an edge and falling through
 a hole at 0 and 45 degrees. Test rotating and translating through 360 degrees,
 negative cells and lifecycle teardown. Check the Fabric build and use a disposable
-world. This slice covers the flat full-block deck only. Walls, stairs, moving
+world. Phase 0B-1 covers the flat floor. Moving
 mechanisms, other entities, remote prediction and latency testing remain later work.
+
+## Phase 0B-2 — Cabin collision
+
+The server and local watcher use the same tick-local collision solver. Query
+the synchronized block states in the swept player bounds, including tall
+fences. Resolve fresh vanilla collision shapes with a local axis-aligned player
+box. Never enlarge its cross section for yaw. Allow a grounded step only if
+there is room above the player and the step advances farther. Use actual
+shape support for elevated grounding and floating checks. Clip upward speed
+at the ceiling and remove blocked horizontal velocity in the local frame.
+
+At 0° and 45° walk through the open doorway, stop at a solid wall, jump into
+the roof, climb and descend both stairs, and stop at a fence even during a
+normal jump. Repeat motion with changing poses. Keep deck holes and departure
+behavior. Use the fixed dry palette and an unobstructed world. Terrain contact,
+interaction, dynamic push-out and network reconciliation are separate slices.

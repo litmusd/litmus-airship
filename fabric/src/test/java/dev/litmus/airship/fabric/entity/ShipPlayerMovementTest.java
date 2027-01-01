@@ -1,15 +1,19 @@
 package dev.litmus.airship.fabric.entity;
 
 import dev.litmus.airship.core.math.*;
-import dev.litmus.airship.core.entity.*;
+import dev.litmus.airship.fabric.sync.DeckPalette;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static dev.litmus.airship.core.entity.ShipAttachmentState.*;
 
 class ShipPlayerMovementTest {
+    @org.junit.jupiter.api.BeforeAll static void init() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
     @Test void rotateWalkJumpAndLeave() {
         var movement = new ShipPlayerMovement();
-        var deck = new ShipPhysicsContext((x,z) -> true, .3);
+        var deck = new ShipCollisionService((x,y,z) -> DeckPalette.state(y == 0 ? 0 : 4), .3, 1.8, .6);
         var q = new LocalPos(4,1,0);
         var pose = new ShipPose(0,70,0,0);
         var position = pose.toWorld(q);
@@ -36,5 +40,24 @@ class ShipPlayerMovementTest {
             assertEquals(4 * Math.PI/180 * next.sinYaw(), motion.linearVelocity().z(),1e-12);
         }
         assertEquals(0,ShipPlayerMovement.motion(next,next,false).angularVelocity());
+    }
+
+    @Test void translatingAndRotatingWallClipsOnlyTheLocalNormal() {
+        var deck = new ShipCollisionService((x,y,z) -> DeckPalette.state(y == 0 || z == 2 ? 0 : 4),
+                .3,1.8,.6);
+        var movement = new ShipPlayerMovement();
+        var pose = new ShipPose(0,70,0,0);
+        var end = pose.toWorld(new LocalPos(0,1,1.5));
+        movement.advance(deck,pose,end,72);
+        for (int tick=1; tick<=90; tick++) {
+            pose = new ShipPose(tick*.03,70,0,Math.toRadians(tick));
+            var delta = pose.toWorld(new LocalVec(.04,-.08,.2));
+            var target = new WorldPos(end.x()+delta.x(),end.y()+delta.y(),end.z()+delta.z());
+            var a = movement.advance(deck,pose,target,end.y());
+            assertEquals(SUPPORTED,a.state());
+            assertEquals(1.7,a.feet().z(),1e-7);
+            assertEquals(.04*tick,a.feet().x(),1e-7);
+            end = pose.toWorld(a.feet());
+        }
     }
 }

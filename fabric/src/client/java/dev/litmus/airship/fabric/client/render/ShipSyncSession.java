@@ -79,9 +79,8 @@ public final class ShipSyncSession {
                 movement = new ShipPlayerMovement();
                 ShipPlayerMovement.bind(owner, movement);
             }
-            movement.prepare(owner, track.physicsPose(), track.orbiting(), (x,z) -> data.read(track.id, x, 0, z)
-                    .map(DeckPalette::supportsPlayer)
-                    .orElse(false));
+            movement.prepare(owner, track.physicsPose(), track.orbiting(), (x,y,z) ->
+                    data.read(track.id, x, y, z).orElseThrow());
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             close();

@@ -35,10 +35,8 @@ final class ShipSyncProbe {
             var player = entry.getKey();
             if (!active.visible(player)) continue;
             var movement = entry.getValue();
-            movement.prepare(player, pose, sample.tick() > 0, (x,z) -> {
-                int state = image.get(ShipImage.index(x, 0, z));
-                return DeckPalette.supportsPlayer(DeckPalette.state(state));
-            });
+            movement.prepare(player, pose, sample.tick() > 0, (x,y,z) ->
+                    DeckPalette.state(image.get(ShipImage.index(x, y, z))));
             movement.apply(player);
         }
     }
