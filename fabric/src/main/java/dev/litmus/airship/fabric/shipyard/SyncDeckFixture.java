@@ -57,12 +57,11 @@ final class SyncDeckFixture {
                         + "," + (i / 16 % 16 - 8) + ") " + state;
                 continue;
             }
-            try {
-                cells[i] = DeckPalette.index(state);
-            } catch (IllegalStateException error) {
+            if (!DeckPalette.capturable(state)) {
                 throw new IllegalStateException("Unsupported local (" + (i % 16 - 8) + "," + i / 256
-                        + "," + (i / 16 % 16 - 8) + ") " + state, error);
+                        + "," + (i / 16 % 16 - 8) + ") " + state);
             }
+            cells[i] = DeckPalette.index(state);
         }
         // Only the measured east-facing mechanism is supported. Reserve the head
         // and destination and refuse an uninterrupted push line to the edge.

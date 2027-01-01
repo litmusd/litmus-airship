@@ -159,7 +159,7 @@ for clearance. Try the turn again. It should now complete in open space.
 
 ### Phase 0B-8 building checks
 
-Use matching client and server jars with the v3 geometry channels. The deck
+Use matching client and server jars with the v4 geometry channels. The deck
 still allows three layers above its floor within a 16 × 4 × 16 volume.
 
 1. In survival, place cobblestone two blocks away. Place one torch on top

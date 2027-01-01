@@ -48,7 +48,6 @@ public final class DeckPalette {
     private static final List<BlockState> EXTRA_STATES = BuiltInRegistries.BLOCK.stream()
             .filter(block -> BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals("minecraft"))
             .flatMap(block -> block.getStateDefinition().getPossibleStates().stream())
-            .filter(DeckPalette::buildingState)
             .filter(state -> !STATES.contains(state))
             .sorted(Comparator.comparing(BlockState::toString))
             .toList();
@@ -73,6 +72,11 @@ public final class DeckPalette {
                 || block instanceof StairBlock || block instanceof SlabBlock || block instanceof FenceBlock
                 || block instanceof LanternBlock || block.getClass()==TorchBlock.class
                 || block.getClass()==WallTorchBlock.class;
+    }
+
+    public static boolean capturable(BlockState state) {
+        Integer code = CODES.get(state);
+        return code!=null && (code<FIRST || buildingState(state));
     }
 
     public static boolean editable(BlockState state) {

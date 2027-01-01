@@ -31,13 +31,13 @@ class ShipUpdateCodecTest {
         int count = 0;
         for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
             for (var state : block.getStateDefinition().getPossibleStates()) {
-                if (!DeckPalette.editable(state)) continue;
+                if (!net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals("minecraft")) continue;
                 int code = DeckPalette.index(state);
                 assertSame(state,DeckPalette.state(code));
                 cells[count++%cells.length] = code;
             }
         }
-        assertTrue(count>256);
+        assertTrue(count>10000);
         var start = new Bootstrap(id,new ShipSyncCodec.Sample(1,0,0,0,0),0,new ShipImage(cells));
         var read = (Bootstrap)decode(Channel.START,encode(start));
         for (int i=0;i<cells.length;i++) assertEquals(cells[i],read.image().get(i));

@@ -9,7 +9,7 @@ public final class ShipUpdateCodec {
     private ShipUpdateCodec() {}
 
     public enum Channel {
-        START("sync_start_v3", 2112), DELTA("sync_delta_v3", 0),
+        START("sync_start_v4", 2112), DELTA("sync_delta_v4", 0),
         POSE(Kind.POSE.path, 56), STOP(Kind.STOP.path, 16);
 
         public final String path;

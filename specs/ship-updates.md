@@ -23,8 +23,8 @@ Keep the immutable v1 packet layouts intact. Use separate development channels f
 
 | Channel | Payload in network byte order |
 | --- | --- |
-| `sync_start_v3` | Run UUID, v1 pose sample, nonnegative signed 64-bit revision, 1,024 unsigned 16-bit palette IDs |
-| `sync_delta_v3` | Run UUID, signed 64-bit base and next revisions, unsigned 16-bit count, then count pairs of unsigned 16-bit cell index and unsigned 16-bit palette ID |
+| `sync_start_v4` | Run UUID, v1 pose sample, nonnegative signed 64-bit revision, 1,024 unsigned 16-bit palette IDs |
+| `sync_delta_v4` | Run UUID, signed 64-bit base and next revisions, unsigned 16-bit count, then count pairs of unsigned 16-bit cell index and unsigned 16-bit palette ID |
 | `sync_pose_v1`, `sync_stop_v1` | Unchanged [pose and stop formats](ship-sync.md) |
 
 Index cells as `(y * 16 + z + 8) * 16 + x + 8`. Indices 0–255 preserve the deck order. Require strictly increasing unique indices in [0, 1023], count in [1, 1024] and next = base + 1 without overflow. Start is 2,112 bytes. A delta is 34 + 4 × count bytes, including 38 bytes for one change. Validate lengths before allocation. Reject trailing bytes, unknown states and invalid poses. No registry IDs, storage positions or NBT cross the wire.
@@ -65,7 +65,7 @@ The whole small fixture enters and leaves together. Per-section distance selecti
 | 9, 10 | Piston facing=east, extended=false, true respectively |
 | 11 | Piston head facing=east, short=false, type=normal |
 
-A temporary end-of-tick observer on a disposable dedicated server without Carpet sampled X 3–9 at Y 129, Z 4. Power at X 3 and the lit lamp at X 4 appeared together at tick 3135. After removal at 3142 the lamp stayed lit through 3144 and went dark at 3145. With power at X 6, the east piston at X 7 extended at 3163. X 8 and 9 held moving_piston[facing=east,type=normal] until the head and gold appeared at 3165. Removing power at 3170 left a moving base and empty X 8 until the base settled at 3172. Gold stayed at X 9. This transient has no palette ID. Other directions and sticky mechanisms are outside this fixture.
+A temporary end-of-tick observer on a disposable dedicated server without Carpet sampled X 3–9 at Y 129, Z 4. Power at X 3 and the lit lamp at X 4 appeared together at tick 3135. After removal at 3142 the lamp stayed lit through 3144 and went dark at 3145. With power at X 6, the east piston at X 7 extended at 3163. X 8 and 9 held moving_piston[facing=east,type=normal] until the head and gold appeared at 3165. Removing power at 3170 left a moving base and empty X 8 until the base settled at 3172. Gold stayed at X 9. This transient is withheld during capture. Other directions and sticky mechanisms are outside this fixture.
 
 
 Use real server-side changes in the disposable Shipyard. Validate a redstone lamp toggled by an adjacent redstone block, then a horizontal piston pushing a gold block into air. Keep the mechanism, power source and destination inside the fixture with room to extend. Reserve one air gap before the east edge or at the edge after settlement so the probe can reject a push line that might escape the scan. Verify vanilla tick timing directly before fixing additional palette IDs.
@@ -114,7 +114,7 @@ Matching development builds extend the unsigned 16-bit palette without changing 
 or frame lengths. IDs 12 and 13 are the lower and upper halves of an open north-facing
 oak door with left hinge and no power. ID 14 is a straight bottom stone stair facing
 south. IDs 15–17 are dry oak fences connected east, east and west, or west respectively.
-Codes 18–255 are reserved. From 256 upward, use the matching vanilla 1.19.4 registry states sorted by canonical block name and properties. Include dry static cubes, pillars, glass, stairs, slabs, fences, torches and lanterns. Keep fixture codes for duplicate states. Use matching builds on both devices.
+Codes 18–255 are reserved. From 256 upward, use the matching vanilla 1.19.4 registry states sorted by canonical block name and properties. Represent every vanilla state. Separately enforce the capability checks for Shipyard capture and player edits. Keep fixture codes for duplicate states. Use matching builds on both devices.
 
 With the run stopped, `sync cabin` requires an unmodified marked floor and air in
 all three layers above it. Check the complete volume before writing. Preserve

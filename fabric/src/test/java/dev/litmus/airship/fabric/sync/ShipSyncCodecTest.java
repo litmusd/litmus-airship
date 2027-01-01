@@ -92,6 +92,6 @@ class ShipSyncCodecTest {
             assertEquals(i + 6, DeckPalette.index(state));
         }
         for (var block : List.of(Blocks.SAND, Blocks.CHEST, Blocks.WATER))
-            assertThrows(IllegalStateException.class, () -> DeckPalette.index(block.defaultBlockState()));
+            assertSame(block.defaultBlockState(), DeckPalette.state(DeckPalette.index(block.defaultBlockState())));
     }
 }
