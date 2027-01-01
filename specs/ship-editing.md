@@ -13,7 +13,7 @@ The server independently checks the target and chooses the held item.
 Phase 0B-8 accepts main-hand dry vanilla building states in DeckPalette.
 These include ordinary plain cubes (cobblestone, wool, planks and bricks),
 glass, pillars, slabs, stairs, fences, torches and lanterns. Keep legacy piston mechanisms
-read-only. Reject falling blocks, fluids and block entities. Show a rate-limited
+read-only. Reject falling blocks, fluids and unadapted block entities. Show a rate-limited
 action bar reason for unsupported materials or invalid placement.
 
 Resolve pillar axes, slab halves and merges, stair direction and corners,
@@ -61,3 +61,19 @@ before placement, remove the pair together and drop one door. Check possible
 door swings near switches against entities and terrain. Keep switch power
 away from the experimental piston. Vanilla propagates lever changes and
 delays lamp shutoff. Synchronize the resulting geometry on the next scan.
+
+### Ship menus
+
+Open vanilla crafting tables and dry single chests with the real player.
+Never send a Shipyard position or chest contents in geometry messages.
+Bind only a menu opened by the verified interaction. Its owner must stay
+alive, in the overworld, subscribed and within eight blocks of the current
+projected center. Check that the same block and container instance still
+exist. Reject ship edits while a menu is open. Ordinary menus retain their
+vanilla validity logic.
+
+Render single chests as detached block entities under the shared frame
+transform. Reject double or waterlogged placement. Before removing a chest,
+retain its contents and rollback data. Restore the block entity on write
+failure. On success, emit its contents once at the overworld position with
+normal pickup delay and block drop rules.

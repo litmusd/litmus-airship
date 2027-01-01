@@ -85,7 +85,7 @@ final class ShipEditor {
         var world = player.getServer().overworld();
         long tick = world.getGameTime();
         if (lastRequest==tick || player.level!=world || !player.isAlive() || !player.mayBuild()
-                || player.isSpectator() || player.isUsingItem() || !yard.ready()
+                || player.containerMenu!=player.inventoryMenu || player.isSpectator() || player.isUsingItem() || !yard.ready()
                 || !run.accepts(player,request)) return;
         lastRequest = tick;
         var sample = run.sample();
@@ -180,6 +180,23 @@ final class ShipEditor {
                 return;
             }
         }
+        // Vanilla spills a container into its own dimension on removal. Hold its contents
+        // until every write succeeds, and restore the full block entity on rollback.
+        var storage = SyncDeckFixture.position(chunk,index);
+        var contents = new java.util.ArrayList<ItemStack>();
+        net.minecraft.nbt.CompoundTag saved = null;
+        if (old.hasBlockEntity()) {
+            if (!(chunk.getBlockEntity(storage) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) {
+                hint(player,"Ship container is unavailable");
+                return;
+            }
+            chest.unpackLootTable(player);
+            saved = chest.saveWithoutMetadata();
+            for (int slot=0;slot<chest.getContainerSize();slot++) {
+                var item = chest.removeItemNoUpdate(slot);
+                if (!item.isEmpty()) contents.add(item);
+            }
+        }
         int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
         for (int i : plan.changed()) {
             if (chunk.getLevel().setBlock(SyncDeckFixture.position(chunk,i),DeckPalette.state(candidate.get(i)),flags))
@@ -188,9 +205,16 @@ final class ShipEditor {
                 if (written==i) break;
                 chunk.getLevel().setBlock(SyncDeckFixture.position(chunk,written),DeckPalette.state(image.get(written)),flags);
             }
+            if (saved!=null) {
+                var restored = chunk.getBlockEntity(storage);
+                if (restored==null) throw new IllegalStateException("Missing container during rollback");
+                restored.load(saved);
+                restored.setChanged();
+            }
             hint(player,"Ship edit failed");
             return;
         }
+        for (var item : contents) spawn(world,center,item);
         for (int i : plan.changed()) {
             if (i==index || candidate.get(i)!=ShipImage.AIR) continue;
             var removed = DeckPalette.state(image.get(i));
@@ -225,11 +249,14 @@ final class ShipEditor {
     private static void drop(ServerLevel world,ServerPlayer player,WorldPos point,BlockState old,ItemStack tool) {
         if (!world.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) return;
         var at = BlockPos.containing(point.x(),point.y(),point.z());
-        for (var drop : Block.getDrops(old,world,at,null,player,tool)) {
-            var item = new net.minecraft.world.entity.item.ItemEntity(world,point.x(),point.y(),point.z(),drop);
-            item.setDefaultPickUpDelay();
-            world.addFreshEntity(item);
-        }
+        for (var drop : Block.getDrops(old,world,at,null,player,tool)) spawn(world,point,drop);
+    }
+
+    private static void spawn(ServerLevel world, WorldPos point, ItemStack stack) {
+        if (!world.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) return;
+        var item = new net.minecraft.world.entity.item.ItemEntity(world,point.x(),point.y(),point.z(),stack);
+        item.setDefaultPickUpDelay();
+        world.addFreshEntity(item);
     }
 
     static boolean clear(ServerLevel world, ShipPose pose, int i, int state) {

@@ -176,7 +176,7 @@ still allows three layers above its floor within a 16 × 4 × 16 volume.
    halves, climb stairs and check corners and fence connections after a turn.
    In a floor opening, place a bottom slab against the lower half of a side.
    Land half a block below deck level and step back up.
-4. Try sand, a chest and a furnace. Expect a reason on the action bar and
+4. Try sand and a furnace. Expect a reason on the action bar and
    unchanged inventory. Try a torch under a ceiling and on a bottom slab.
    Both should be rejected. Fluids and block entities remain unsupported.
 
@@ -251,3 +251,27 @@ was opened. A wall at X = 9 stopped the pivot at X = 0.375 with the player
 at X ≈ 8.675. Removing the wall allowed a further one-block push. A 15°
 turn preserved flight and a subsequent survival landing registered support.
 The trial did not measure camera smoothness on a graphical client.
+
+## Phase 0B-9 — Vanilla block use on the moving deck
+
+Use the same v4 build on the development server and remote client. Start a
+fresh deck in a disposable world using the flat deck instructions above.
+
+1. Place an oak door with two clear cells. Open and close it with an empty
+   hand. Try holding a building block, then sneak while using it to place
+   against the door. Break its upper half and check for one door drop.
+2. Mount a lever on a redstone lamp. Toggle it twice and check the delayed
+   shutoff. Remove the lamp and check that the lever drops.
+3. Use a crafting table, craft an item and have a server operator run
+   `litmus_airship sync yaw 45` while the menu is open. Check crafting
+   still works. Walk or teleport out of range and check that the menu closes.
+4. Place a single chest with clear space above it. Check the latch faces you.
+   Shift-click seven items into the chest. Reopen it, move the ship two
+   blocks, transfer them out and back, then close the menu and mine the chest.
+   Check the chest and all seven items drop once on the deck.
+5. Open another chest and stop sync. Expect immediate menu closure. Verify
+   ordinary overworld crafting and chest interactions after stopping.
+
+A loopback protocol client verified both door halves, lever and lamp changes,
+crafting menu lifetime through a 45° turn, chest transfers after a two-block
+shift, drops and menu closure. Graphical and manual recipe checks remain.

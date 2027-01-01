@@ -62,7 +62,9 @@ public final class DeckPalette {
     }
 
     public static boolean usable(BlockState state) {
-        return state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE);
+        return state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
+                || state.is(Blocks.CHEST) && state.getFluidState().isEmpty()
+                && state.getValue(ChestBlock.TYPE)==net.minecraft.world.level.block.state.properties.ChestType.SINGLE;
     }
 
     private static boolean buildingState(BlockState state) {
