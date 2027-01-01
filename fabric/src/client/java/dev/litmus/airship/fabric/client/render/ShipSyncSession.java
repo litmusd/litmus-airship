@@ -104,6 +104,14 @@ public final class ShipSyncSession {
     }
 
     public void register() {
+        ClientPlayNetworking.registerGlobalReceiver(LidUpdate.CHANNEL,(client,handler,buffer,sender) -> {
+            var lid = LidUpdate.read(buffer);
+            if (lid==null) return;
+            client.execute(() -> {
+                if (handler==client.getConnection() && lid.ship().equals(activeId()))
+                    manager.lid(ShipTarget.local(lid.index()),lid.open());
+            });
+        });
         ClientPlayNetworking.registerGlobalReceiver(MiningUpdate.CHANNEL,(client,handler,buffer,sender) -> {
             var update = MiningUpdate.read(buffer);
             if (update==null) return;
@@ -116,6 +124,7 @@ public final class ShipSyncSession {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (owner==null || track==null) return;
             mining.tick();
+            manager.tickLids();
             if (miningHeld && (!client.options.keyAttack.isDown() || client.screen!=null
                     || pick(1,track.physicsPose())==null)) {
                 miningHeld = false;

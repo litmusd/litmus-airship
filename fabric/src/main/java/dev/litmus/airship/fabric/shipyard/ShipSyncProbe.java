@@ -11,6 +11,9 @@ import dev.litmus.airship.fabric.sync.MiningUpdate;
 import dev.litmus.airship.fabric.sync.DeckPalette;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
+import dev.litmus.airship.fabric.sync.LidUpdate;
 import dev.litmus.airship.fabric.sync.ShipUpdateCodec;
 import dev.litmus.airship.fabric.sync.ShipUpdateCodec.*;
 import dev.litmus.airship.fabric.sync.ShipSyncCodec.*;
@@ -29,6 +32,31 @@ final class ShipSyncProbe {
     private final Map<ServerPlayer, ShipPlayerMovement> riders = new HashMap<>();
 
     private final Map<ServerPlayer, ShipEditor> editors = new HashMap<>();
+
+    private Set<LidUpdate> openLids = Set.of();
+
+    private void sendLid(ServerPlayer viewer, LidUpdate update) {
+        if (viewer.hasDisconnected() || !ServerPlayNetworking.canSend(viewer,LidUpdate.CHANNEL)) return;
+        var buffer = PacketByteBufs.create();
+        update.write(buffer);
+        ServerPlayNetworking.send(viewer,LidUpdate.CHANNEL,buffer);
+    }
+
+    private void updateLids() {
+        var next = new HashSet<LidUpdate>();
+        editors.forEach((player,editor) -> {
+            var lid = editor.openLid(player);
+            if (lid!=null && active.visible(player)) next.add(lid);
+        });
+        if (next.equals(openLids)) return;
+        for (var viewer : riders.keySet()) {
+            if (!active.visible(viewer)) continue;
+            for (var lid : openLids) if (!next.contains(lid))
+                sendLid(viewer,new LidUpdate(lid.ship(),lid.index(),false));
+            for (var lid : next) if (!openLids.contains(lid)) sendLid(viewer,lid);
+        }
+        openLids = next;
+    }
 
     void broadcast(MiningUpdate update) {
         for (var viewer : riders.keySet()) {
@@ -68,7 +96,10 @@ final class ShipSyncProbe {
 
     private void unbind(ServerPlayer player) {
         var editor = editors.remove(player);
-        if (editor!=null) editor.cancel(this);
+        if (editor!=null) {
+            editor.cancel(this);
+            editor.releaseMenu(player);
+        }
         if (riders.remove(player) != null) ShipPlayerMovement.bind(player, null);
     }
 
@@ -100,6 +131,7 @@ final class ShipSyncProbe {
             var movement = new ShipPlayerMovement();
             riders.put(player, movement);
             editors.put(player,new ShipEditor());
+            for (var lid : openLids) sendLid(player,lid);
             ShipPlayerMovement.bind(player, movement);
         }
         return true;
@@ -213,6 +245,7 @@ final class ShipSyncProbe {
             active.captureNanos(System.nanoTime() - start);
             if (capture.moving() == null) active.tick(capture.image());
             else active.hold(capture.moving());
+            updateLids();
             movePlayers();
             var sample = active.sample();
             items.tick(yard.readyChunk().getLevel().getServer().overworld(),
@@ -231,6 +264,7 @@ final class ShipSyncProbe {
         if (active != null) {
             LitmusAirshipMod.LOGGER.info("Stopping {}", active.status());
             active.stop();
+            openLids = Set.of();
             items.clear();
             active = null;
         }

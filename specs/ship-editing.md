@@ -77,3 +77,9 @@ transform. Reject double or waterlogged placement. Before removing a chest,
 retain its contents and rollback data. Restore the block entity on write
 failure. On success, emit its contents once at the overworld position with
 normal pickup delay and block drop rules.
+
+For a dry single chest, send the 19-byte `lid_v1` message (run UUID,
+unsigned short local index, 0 closed or 1 open) on first open and last close.
+Send current open lids after a bootstrap. Animate the detached model without
+rebuilding geometry, sharing inventory contents or relying on Shipyard
+player proximity.

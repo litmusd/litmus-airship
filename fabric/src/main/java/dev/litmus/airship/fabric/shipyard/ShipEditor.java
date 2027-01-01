@@ -23,6 +23,22 @@ final class ShipEditor {
     private long lastRequest = Long.MIN_VALUE, nextPlace, nextBreak;
 
     private MiningUpdate overlay;
+    private net.minecraft.world.inventory.AbstractContainerMenu shipMenu;
+    private LidUpdate lid;
+
+    void releaseMenu(ServerPlayer player) {
+        if (player.containerMenu==shipMenu && !player.hasDisconnected()) player.closeContainer();
+        shipMenu = null;
+        lid = null;
+    }
+
+    LidUpdate openLid(ServerPlayer player) {
+        if (player.containerMenu!=shipMenu) {
+            lid = null;
+            shipMenu = null;
+        }
+        return lid;
+    }
 
     void cancel(ShipSyncProbe session) {
         mining.cancel();
@@ -113,6 +129,11 @@ final class ShipEditor {
             if (!world.mayInteract(player,BlockPos.containing(projected.x(),projected.y(),projected.z()))) return;
             try {
                 if (ctx.use(run)) {
+                    if (player.containerMenu!=player.inventoryMenu) {
+                        shipMenu = player.containerMenu;
+                        lid = shipMenu instanceof net.minecraft.world.inventory.ChestMenu
+                                ? new LidUpdate(request.ship(),hit.index(),true) : null;
+                    }
                     cancel(yard.sync);
                     nextPlace = tick+4;
                     return;
