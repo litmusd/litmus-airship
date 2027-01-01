@@ -46,7 +46,7 @@ final class SyncDeckFixture {
     }
 
     static Capture scan(IntFunction<BlockState> read) {
-        byte[] cells = new byte[ShipImage.SIZE];
+        int[] cells = new int[ShipImage.SIZE];
         String moving = null;
         var transientState = Blocks.MOVING_PISTON.defaultBlockState()
                 .setValue(BlockStateProperties.FACING, Direction.EAST);

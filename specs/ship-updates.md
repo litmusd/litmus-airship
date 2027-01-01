@@ -23,11 +23,11 @@ Keep the immutable v1 packet layouts intact. Use separate development channels f
 
 | Channel | Payload in network byte order |
 | --- | --- |
-| `sync_start_v2` | Run UUID, v1 pose sample, nonnegative signed 64-bit revision, 1,024 one-byte palette IDs |
-| `sync_delta_v2` | Run UUID, signed 64-bit base and next revisions, unsigned 16-bit count, then count pairs of unsigned 16-bit cell index and one-byte palette ID |
+| `sync_start_v3` | Run UUID, v1 pose sample, nonnegative signed 64-bit revision, 1,024 unsigned 16-bit palette IDs |
+| `sync_delta_v3` | Run UUID, signed 64-bit base and next revisions, unsigned 16-bit count, then count pairs of unsigned 16-bit cell index and unsigned 16-bit palette ID |
 | `sync_pose_v1`, `sync_stop_v1` | Unchanged [pose and stop formats](ship-sync.md) |
 
-Index cells as `(y * 16 + z + 8) * 16 + x + 8`. Indices 0–255 preserve the deck order. Require strictly increasing unique indices in [0, 1023], count in [1, 1024] and next = base + 1 without overflow. Start is 1,088 bytes. A delta is 34 + 3 × count bytes, including 37 bytes for one change. Validate lengths before allocation. Reject trailing bytes, unknown states and invalid poses. No registry IDs, storage positions or NBT cross the wire.
+Index cells as `(y * 16 + z + 8) * 16 + x + 8`. Indices 0–255 preserve the deck order. Require strictly increasing unique indices in [0, 1023], count in [1, 1024] and next = base + 1 without overflow. Start is 2,112 bytes. A delta is 34 + 4 × count bytes, including 38 bytes for one change. Validate lengths before allocation. Reject trailing bytes, unknown states and invalid poses. No registry IDs, storage positions or NBT cross the wire.
 
 Keep palette IDs 0–3 unchanged. Add air at 4 and gold block at 5. Section 4 records the verified states. Use explicit stable IDs and bidirectional tests. Never substitute air for an unsupported block.
 
@@ -110,7 +110,7 @@ Record environment, commands, screenshots, server capture times, revisions, per-
 
 ## Phase 0B-2 cabin palette
 
-Matching development builds extend the one-byte palette without changing earlier IDs
+Matching development builds extend the unsigned 16-bit palette without changing earlier IDs
 or frame lengths. IDs 12 and 13 are the lower and upper halves of an open north-facing
 oak door with left hinge and no power. ID 14 is a straight bottom stone stair facing
 south. IDs 15–17 are dry oak fences connected east, east and west, or west respectively.

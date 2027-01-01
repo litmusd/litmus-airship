@@ -225,14 +225,14 @@ final class SyncRun<V> {
                 if (!state.delivery.send(new Bootstrap(id, current, geometry.revision(), geometry.image()))) return;
                 state.visible = true;
                 state.starts++;
-                state.bytes += 1088;
+                state.bytes += 2112;
                 snapshots++;
                 return;
             }
             if (delta != null) {
                 if (!state.delivery.send(delta)) return;
                 state.deltas++;
-                state.bytes += 34 + 3L * delta.edits().size();
+                state.bytes += 34 + 4L * delta.edits().size();
                 batches++;
             }
             if (publish && state.delivery.send(pose)) {

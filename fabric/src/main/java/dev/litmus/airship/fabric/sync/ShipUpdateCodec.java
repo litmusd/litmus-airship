@@ -9,7 +9,7 @@ public final class ShipUpdateCodec {
     private ShipUpdateCodec() {}
 
     public enum Channel {
-        START("sync_start_v2", 1088), DELTA("sync_delta_v2", 0),
+        START("sync_start_v3", 2112), DELTA("sync_delta_v3", 0),
         POSE(Kind.POSE.path, 56), STOP(Kind.STOP.path, 16);
 
         public final String path;
@@ -21,7 +21,7 @@ public final class ShipUpdateCodec {
         }
 
         public void checkLength(int length, int count) {
-            if (this == DELTA ? count < 1 || count > ShipImage.SIZE || length != 34 + 3 * count
+            if (this == DELTA ? count < 1 || count > ShipImage.SIZE || length != 34 + 4 * count
                     : length != size)
                 throw new IllegalArgumentException("Invalid " + path + " length or count");
         }
@@ -63,16 +63,16 @@ public final class ShipUpdateCodec {
 
     public static byte[] encode(Packet packet) {
         if (packet instanceof Bootstrap start) {
-            var out = ByteBuffer.allocate(1088);
+            var out = ByteBuffer.allocate(2112);
             out.put(ShipSyncCodec.encode(new Pose(start.id(), start.sample()))).putLong(start.revision());
-            for (int i = 0; i < ShipImage.SIZE; i++) out.put(start.image().get(i));
+            for (int i = 0; i < ShipImage.SIZE; i++) out.putShort((short)start.image().get(i));
             return out.array();
         }
         if (packet instanceof Delta delta) {
-            var out = ByteBuffer.allocate(34 + 3 * delta.edits().size());
+            var out = ByteBuffer.allocate(34 + 4 * delta.edits().size());
             out.putLong(delta.id().getMostSignificantBits()).putLong(delta.id().getLeastSignificantBits())
                     .putLong(delta.base()).putLong(delta.next()).putShort((short) delta.edits().size());
-            for (var edit : delta.edits()) out.putShort((short) edit.index()).put((byte) edit.state());
+            for (var edit : delta.edits()) out.putShort((short) edit.index()).putShort((short) edit.state());
             return out.array();
         }
         return ShipSyncCodec.encode((Message) packet);
@@ -85,14 +85,16 @@ public final class ShipUpdateCodec {
         if (channel == Channel.STOP) return (Packet) ShipSyncCodec.decode(Kind.STOP, bytes);
         if (channel == Channel.START) {
             var pose = (Pose) ShipSyncCodec.decode(Kind.POSE, Arrays.copyOf(bytes, 56));
-            return new Bootstrap(pose.id(), pose.sample(), in.getLong(56),
-                    new ShipImage(Arrays.copyOfRange(bytes, 64, bytes.length)));
+            in.position(64);
+            int[] cells = new int[ShipImage.SIZE];
+            for (int i=0;i<cells.length;i++) cells[i] = Short.toUnsignedInt(in.getShort());
+            return new Bootstrap(pose.id(), pose.sample(), in.getLong(56),new ShipImage(cells));
         }
         var id = new UUID(in.getLong(), in.getLong());
         long base = in.getLong(), next = in.getLong();
         int count = Short.toUnsignedInt(in.getShort());
         List<Edit> edits = new ArrayList<>(count);
-        for (int i = 0; i < count; i++) edits.add(new Edit(Short.toUnsignedInt(in.getShort()), in.get()));
+        for (int i = 0; i < count; i++) edits.add(new Edit(Short.toUnsignedInt(in.getShort()), Short.toUnsignedInt(in.getShort())));
         return new Delta(id, base, next, edits);
     }
 }

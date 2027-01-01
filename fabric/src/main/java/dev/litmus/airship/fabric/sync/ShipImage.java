@@ -4,12 +4,21 @@ package dev.litmus.airship.fabric.sync;
 public final class ShipImage {
     public static final int SIZE = 1024;
     public static final int AIR = 4, PISTON = 9, EXTENDED_PISTON = 10, HEAD = 11;
-    private final byte[] cells;
+    private final int[] cells;
 
     public ShipImage(byte[] source) {
         if (source.length != SIZE) throw new IllegalArgumentException("Invalid volume");
+        cells = new int[SIZE];
+        for (int i=0;i<SIZE;i++) {
+            validate(source[i]);
+            cells[i] = source[i];
+        }
+    }
+
+    public ShipImage(int[] source) {
+        if (source.length != SIZE) throw new IllegalArgumentException("Invalid volume");
         cells = source.clone();
-        for (byte state : cells) validate(state);
+        for (int state : cells) validate(state);
     }
 
     private static void validate(int state) {
@@ -22,7 +31,7 @@ public final class ShipImage {
         return (y * 16 + z + 8) * 16 + x + 8;
     }
 
-    public byte get(int index) { return cells[index]; }
+    public int get(int index) { return cells[index]; }
 
     public record Edit(int index, int state) {
         public Edit {
