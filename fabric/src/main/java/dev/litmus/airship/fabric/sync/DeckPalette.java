@@ -62,7 +62,7 @@ public final class DeckPalette {
     }
 
     public static boolean usable(BlockState state) {
-        return state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER);
+        return state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE);
     }
 
     private static boolean buildingState(BlockState state) {

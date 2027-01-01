@@ -112,7 +112,7 @@ final class ShipEditor {
             var projected = pose.toWorld(new LocalPos(point.getX()+.5,point.getY()+.5,point.getZ()+.5));
             if (!world.mayInteract(player,BlockPos.containing(projected.x(),projected.y(),projected.z()))) return;
             try {
-                if (ctx.use(image)) {
+                if (ctx.use(run)) {
                     cancel(yard.sync);
                     nextPlace = tick+4;
                     return;

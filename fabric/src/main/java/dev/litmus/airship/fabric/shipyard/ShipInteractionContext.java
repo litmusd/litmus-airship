@@ -66,13 +66,18 @@ record ShipInteractionContext(ServerPlayer player, LevelChunk chunk, ShipPose po
         return ShipBuildPlan.change(image,i,state);
     }
 
-    boolean use(ShipImage image) {
+    boolean use(SyncRun<ServerPlayer> run) {
+        var image = run.image();
         var state = DeckPalette.state(image.get(target.index()));
         if (!DeckPalette.usable(state) || player.isSecondaryUseActive()
                 && (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty())) return false;
         if (state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER))
             checkMechanism(image,state);
+        var previous = player.containerMenu;
         var result = state.use(chunk.getLevel(),player,InteractionHand.MAIN_HAND,hit);
+        if (player.containerMenu!=previous && player.containerMenu instanceof ShipMenu.Holder menu)
+            menu.airship$bind(new ShipMenu(player,run,target.index(),state.getBlock(),
+                    chunk.getBlockEntity(hit.getBlockPos())));
         return result.consumesAction() || result==net.minecraft.world.InteractionResult.FAIL;
     }
 

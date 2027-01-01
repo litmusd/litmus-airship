@@ -3,6 +3,6 @@
   "package": "dev.litmus.airship.fabric.mixin",
   "plugin": "dev.litmus.airship.fabric.mixin.ProbePlugin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["ShipyardTickMixin", "DeckSupportMixin"],
+  "mixins": ["ShipyardTickMixin", "DeckSupportMixin", "ShipMenuMixin"],
   "injectors": { "defaultRequire": 1 }
 }
