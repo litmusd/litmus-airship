@@ -2,6 +2,7 @@ package dev.litmus.airship.fabric.client.render;
 
 import dev.litmus.airship.core.math.WorldPos;
 import dev.litmus.airship.fabric.entity.ShipPlayerMovement;
+import dev.litmus.airship.fabric.entity.ShipItemMovement;
 import dev.litmus.airship.fabric.sync.ShipUpdateCodec.*;
 import java.util.UUID;
 import dev.litmus.airship.fabric.LitmusAirshipMod;
@@ -32,6 +33,7 @@ public final class ShipSyncSession {
     }
 
     private final ShipMiningRenderer mining = new ShipMiningRenderer();
+    private final ShipItemMovement items = new ShipItemMovement();
     private boolean miningHeld;
     private int nextPlace;
     private BlockState cell(int i) {
@@ -157,6 +159,10 @@ public final class ShipSyncSession {
                 }
             });
         }
+        ClientTickEvents.END_WORLD_TICK.register(level -> {
+            if (track!=null && world==level) items.tick(level,track.physicsPose(),track.motion(),
+                    (x,y,z) -> cell(ShipImage.index(x,y,z)));
+        });
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             ((InputOwner)client).airship$bindInput(this);
             if (manager != null && (world != client.level || owner != client.player)) close();
@@ -262,6 +268,7 @@ public final class ShipSyncSession {
         if (movement != null) ShipPlayerMovement.bind(owner, null);
         movement = null;
         manager.close();
+        items.clear();
         report("closed");
         data = null;
         manager = null;

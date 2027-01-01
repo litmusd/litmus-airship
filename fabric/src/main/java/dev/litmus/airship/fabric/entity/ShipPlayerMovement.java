@@ -27,6 +27,20 @@ public final class ShipPlayerMovement {
     private double previousY;
     private float renderTurn;
     private boolean docked;
+    WorldPos projected() { return projected; }
+    ShipCollisionService.Result collision() { return collision; }
+    boolean docked() { return docked; }
+
+    /** A newly thrown item can hit a cabin wall before its first landing. */
+    void launch(ShipCollisionService context, ShipPose pose, WorldPos start) {
+        var q = pose.toLocal(start);
+        if (q.y()<1 || q.y()>4.5 || !context.clear(q)) return;
+        var below = new WorldPos(start.x(),pose.wy()+1,start.z());
+        if (context.board(pose,below,start.y())==null) return;
+        attachment = new ShipAttachment(context.supports(q) ? SUPPORTED : SHIP_AIRBORNE,q);
+        projected = start;
+    }
+
     /** Vanilla tests offset footprints along X, Z and the diagonal, lowering each by step height. */
     public static boolean sneakSupport(Entity entity, net.minecraft.world.phys.AABB probe) {
         if (!(entity instanceof Player player) || !eligible(player)) return false;

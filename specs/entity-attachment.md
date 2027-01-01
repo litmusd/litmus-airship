@@ -104,3 +104,13 @@ probe, count either world support or a supporting ship shape under the
 candidate feet. Transform the offset into the deck frame before testing it.
 A dock crossing works in both directions. An opening or exposed edge stops
 a crouched player when the last supported part of the footprint would leave.
+
+### Dropped items
+
+Track ordinary ItemEntity instances by UUID within the current session on
+each side. Use the item's footprint, zero step height, deck shapes and the
+same loaded terrain guard as riders. A new throw above deck can collide
+with the cabin before landing. Resolve other arrivals on descending contact.
+Apply friction on support and transfer motion once on exit. A hole or a
+stopped session must leave gravity enabled. Preserve vanilla item lifetime,
+merging, pickup delay and inventory transfer. Skip fluids and no-gravity items.

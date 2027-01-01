@@ -137,8 +137,12 @@ final class ShipEditor {
                 boolean harvest = player.hasCorrectToolForDrops(old);
                 stack.mineBlock(world,old,at,player);
                 if (harvest && world.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS))
-                    for (var drop : Block.getDrops(old,world,at,null,player,tool))
-                        Block.popResource(world,at,drop);
+                    for (var drop : Block.getDrops(old,world,at,null,player,tool)) {
+                        var item = new net.minecraft.world.entity.item.ItemEntity(world,
+                                center.x(),center.y(),center.z(),drop);
+                        item.setDefaultPickUpDelay();
+                        world.addFreshEntity(item);
+                    }
                 player.causeFoodExhaustion(.005f);
             }
         }

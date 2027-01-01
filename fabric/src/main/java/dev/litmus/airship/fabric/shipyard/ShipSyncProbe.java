@@ -3,6 +3,7 @@ package dev.litmus.airship.fabric.shipyard;
 import dev.litmus.airship.fabric.LitmusAirshipMod;
 import dev.litmus.airship.core.math.ShipPose;
 import dev.litmus.airship.fabric.entity.ShipPlayerMovement;
+import dev.litmus.airship.fabric.entity.ShipItemMovement;
 import dev.litmus.airship.fabric.sync.ShipImage;
 import dev.litmus.airship.fabric.sync.EditRequest;
 import dev.litmus.airship.fabric.sync.MiningUpdate;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.Level;
 
 final class ShipSyncProbe {
     private SyncRun<ServerPlayer> active;
+    private final ShipItemMovement items = new ShipItemMovement();
 
     private final Map<ServerPlayer, ShipPlayerMovement> riders = new HashMap<>();
 
@@ -204,6 +206,10 @@ final class ShipSyncProbe {
             if (capture.moving() == null) active.tick(capture.image());
             else active.hold(capture.moving());
             movePlayers();
+            var sample = active.sample();
+            items.tick(yard.readyChunk().getLevel().getServer().overworld(),
+                    new ShipPose(sample.x(),sample.y(),sample.z(),sample.yaw()),active.motion(),
+                    (x,y,z) -> DeckPalette.state(active.image().get(ShipImage.index(x,y,z))));
         } catch (IllegalStateException | ArithmeticException failure) {
             String reason = "Sync stopped: " + failure.getMessage();
             LitmusAirshipMod.LOGGER.error(reason);
@@ -217,6 +223,7 @@ final class ShipSyncProbe {
         if (active != null) {
             LitmusAirshipMod.LOGGER.info("Stopping {}", active.status());
             active.stop();
+            items.clear();
             active = null;
         }
     }
