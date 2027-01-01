@@ -5,6 +5,7 @@ import dev.litmus.airship.core.math.ShipPose;
 import dev.litmus.airship.fabric.entity.ShipPlayerMovement;
 import dev.litmus.airship.fabric.sync.ShipImage;
 import dev.litmus.airship.fabric.sync.EditRequest;
+import dev.litmus.airship.fabric.sync.MiningUpdate;
 import dev.litmus.airship.fabric.sync.DeckPalette;
 import java.util.HashMap;
 import java.util.Map;
@@ -26,7 +27,28 @@ final class ShipSyncProbe {
 
     private final Map<ServerPlayer, ShipEditor> editors = new HashMap<>();
 
+    void broadcast(MiningUpdate update) {
+        for (var viewer : riders.keySet()) {
+            if (!active.visible(viewer) || viewer.hasDisconnected()
+                    || !ServerPlayNetworking.canSend(viewer,MiningUpdate.CHANNEL)) continue;
+            var buf = PacketByteBufs.create();
+            update.write(buf);
+            ServerPlayNetworking.send(viewer,MiningUpdate.CHANNEL,buf);
+        }
+    }
+
     static void registerEdits() {
+        ServerPlayNetworking.registerGlobalReceiver(MiningUpdate.CHANNEL,(server,player,handler,buf,sender) -> {
+            if (buf.readableBytes()!=16) return;
+            var ship = buf.readUUID();
+            server.execute(() -> {
+                var level = server.getLevel(ShipyardLevel.KEY);
+                if (level==null) return;
+                var sync = ShipyardProbe.of(level).sync;
+                var editor = sync.editors.get(player);
+                if (editor!=null && sync.active!=null && sync.active.matches(ship)) editor.cancel(sync);
+            });
+        });
         ServerPlayNetworking.registerGlobalReceiver(EditRequest.CHANNEL,(server,player,handler,buf,sender) -> {
             var request = EditRequest.read(buf);
             if (request==null) return;
@@ -42,7 +64,8 @@ final class ShipSyncProbe {
     }
 
     private void unbind(ServerPlayer player) {
-        editors.remove(player);
+        var editor = editors.remove(player);
+        if (editor!=null) editor.cancel(this);
         if (riders.remove(player) != null) ShipPlayerMovement.bind(player, null);
     }
 

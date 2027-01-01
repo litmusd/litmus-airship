@@ -31,6 +31,8 @@ public final class ShipSyncSession {
         void airship$bindInput(ShipSyncSession session);
     }
 
+    private final ShipMiningRenderer mining = new ShipMiningRenderer();
+    private boolean miningHeld;
     private int nextPlace;
     private BlockState cell(int i) {
         var p = ShipTarget.local(i);
@@ -64,6 +66,7 @@ public final class ShipSyncSession {
         if (client.gameMode.isDestroying()) client.gameMode.stopDestroyBlock();
         if (place && owner.tickCount<nextPlace) return true;
         if (place) nextPlace = owner.tickCount+4;
+        else miningHeld = true;
         var buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
         new EditRequest(track.id,revision,hit.index(),hit.face(),place).write(buf);
         ClientPlayNetworking.send(EditRequest.CHANNEL,buf);
@@ -99,6 +102,29 @@ public final class ShipSyncSession {
     }
 
     public void register() {
+        ClientPlayNetworking.registerGlobalReceiver(MiningUpdate.CHANNEL,(client,handler,buffer,sender) -> {
+            var update = MiningUpdate.read(buffer);
+            if (update==null) return;
+            client.execute(() -> {
+                if (handler!=client.getConnection() || owner==null || client.player!=owner
+                        || !update.ship().equals(activeId()) || revision!=update.revision()) return;
+                if (update.miner()!=owner.getId() || miningHeld) mining.accept(update);
+            });
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (owner==null || track==null) return;
+            mining.tick();
+            if (miningHeld && (!client.options.keyAttack.isDown() || client.screen!=null
+                    || pick(1,track.physicsPose())==null)) {
+                miningHeld = false;
+                mining.remove(owner.getId());
+                if (client.getConnection()!=null && ClientPlayNetworking.canSend(MiningUpdate.CHANNEL)) {
+                    var buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+                    buf.writeUUID(track.id);
+                    ClientPlayNetworking.send(MiningUpdate.CHANNEL,buf);
+                }
+            }
+        });
         for (Channel kind : Channel.values()) {
             var channel = new ResourceLocation(LitmusAirshipMod.MOD_ID, kind.path);
             ClientPlayNetworking.registerGlobalReceiver(channel, (client, handler, buffer, sender) -> {
@@ -225,6 +251,7 @@ public final class ShipSyncSession {
                     return;
                 }
                 for (var change : delta.edits()) edit(data, delta.id(), change.index(), change.state());
+                mining.clear();
                 revision = delta.next();
             } else if (message instanceof Pose pose && track.offer(pose)) poses++;
         }
@@ -241,6 +268,8 @@ public final class ShipSyncSession {
         track = null;
         world = null;
         owner = null;
+        mining.clear();
+        miningHeld = false;
         nextPlace = 0;
     }
 
@@ -259,6 +288,7 @@ public final class ShipSyncSession {
         try {
             RenderShipPose.apply(stack, track.frame(ctx.tickDelta()), new WorldPos(camera.x, camera.y, camera.z));
             manager.draw(ctx);
+            mining.draw(ctx,track.id,data);
             outline(ctx);
             if (frames++ % 500 == 0 || drawnRevision != revision) report("draw revision=" + revision);
             drawnRevision = revision;

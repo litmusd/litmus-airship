@@ -103,6 +103,8 @@ final class SyncRun<V> {
                 && geometry!=null && geometry.revision()==request.revision();
     }
 
+    boolean matches(UUID ship) { return id.equals(ship); }
+
     Sample sample() { return current; }
     ShipImage image() { return geometry.image(); }
 

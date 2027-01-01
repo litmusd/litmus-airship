@@ -7,6 +7,18 @@ import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShipEditorTest {
+    @Test void stagesAndCancellation() {
+        var mining = new ShipEditor.Mining();
+        for (int i=1;i<=9;i++) {
+            assertFalse(mining.advance(i,1,0,ItemStack.EMPTY,.1f));
+            assertEquals(i,mining.stage());
+        }
+        mining.cancel();
+        assertFalse(mining.advance(10,1,0,ItemStack.EMPTY,.05f));
+        assertEquals(0,mining.stage());
+        assertTrue(mining.advance(11,1,0,ItemStack.EMPTY,1));
+        assertEquals(-1,mining.stage());
+    }
     @BeforeAll static void init() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();

@@ -18,12 +18,24 @@ final class ShipEditor {
     private final Mining mining = new Mining();
     private long lastRequest = Long.MIN_VALUE, nextPlace, nextBreak;
 
+    private MiningUpdate overlay;
+
+    void cancel(ShipSyncProbe session) {
+        mining.cancel();
+        if (overlay==null) return;
+        session.broadcast(new MiningUpdate(overlay.ship(),overlay.revision(),overlay.miner(),overlay.index(),-1));
+        overlay = null;
+    }
+
     static final class Mining {
         private long last = Long.MIN_VALUE;
         private int index;
         private long revision;
         private ItemStack tool = ItemStack.EMPTY;
         private float progress;
+
+        void cancel() { progress = 0; }
+        int stage() { return progress<=0 ? -1 : Math.min(9,(int)(progress*10)); }
 
         boolean advance(long tick, int cell, long version, ItemStack held, float amount) {
             if (tick == last) return false;
@@ -85,9 +97,14 @@ final class ShipEditor {
             if (tick<nextBreak || image.get(index)>5 || old.isAir()
                     || !stack.getItem().canAttackBlock(old,world,at,player)) return;
             if (!player.isCreative() && !mining.advance(tick,index,request.revision(),stack,
-                    old.getDestroyProgress(player,world,at))) return;
+                    old.getDestroyProgress(player,world,at))) {
+                overlay = new MiningUpdate(request.ship(),request.revision(),player.getId(),index,mining.stage());
+                yard.sync.broadcast(overlay);
+                return;
+            }
         }
 
+        cancel(yard.sync);
         // Never overwrite an unpublished change, including a second player's edit.
         var chunk = yard.readyChunk();
         var storage = SyncDeckFixture.position(chunk,index);
@@ -109,6 +126,12 @@ final class ShipEditor {
             if (!player.isCreative()) stack.shrink(1);
         } else {
             nextBreak = tick+5;
+            var sound = old.getSoundType();
+            world.playSound(null,center.x(),center.y(),center.z(),sound.getBreakSound(),
+                    net.minecraft.sounds.SoundSource.BLOCKS,(sound.getVolume()+1)/2,sound.getPitch()*.8f);
+            world.sendParticles(new net.minecraft.core.particles.BlockParticleOption(
+                    net.minecraft.core.particles.ParticleTypes.BLOCK,old),
+                    center.x(),center.y(),center.z(),32,.25,.25,.25,.08);
             if (!player.isCreative()) {
                 var tool = stack.copy();
                 boolean harvest = player.hasCorrectToolForDrops(old);
