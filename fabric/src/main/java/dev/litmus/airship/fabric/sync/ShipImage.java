@@ -13,7 +13,7 @@ public final class ShipImage {
     }
 
     private static void validate(int state) {
-        if (state < 0 || state > HEAD) throw new IllegalArgumentException("Invalid state " + state);
+        if (state < 0 || state > 17) throw new IllegalArgumentException("Invalid state " + state);
     }
 
     public static int index(int x, int y, int z) {

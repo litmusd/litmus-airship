@@ -69,6 +69,12 @@ final class ShipSyncProbe {
             switch (action) {
                 case "status" -> {}
                 case "stop" -> sync.stop();
+                case "cabin" -> {
+                    if (sync.active != null) throw new IllegalStateException("Stop current run first");
+                    CabinFixture.install(level, yard.readyChunk());
+                    source.sendSuccess(Component.literal("Cabin installed on the test deck"), false);
+                    return 1;
+                }
                 case "create" -> {
                     if (sync.active != null) throw new IllegalStateException("Stop current run first");
                     SyncDeckFixture.create(level, yard.readyChunk());

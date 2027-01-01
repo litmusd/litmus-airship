@@ -107,3 +107,17 @@ Run `./gradlew :core:test :fabric:build` and repeat the [development server and 
 | SU07 | Run 360 motion ticks and 1,000 visible frames without edits or range crossings. Reload resources, disconnect, switch worlds and release the ticket. | No additional geometry traffic, builds or uploads during motion. Reload uses retained data. Each teardown clears resources and rejects stale work. |
 
 Record environment, commands, screenshots, server capture times, revisions, per-viewer payload counts and bytes, affected section keys, builds, uploads and live buffers in `docs/ship-updates.md` during implementation. Separate unit evidence from real-client observations. Close Phase 0A only after SU01–07 pass. Phase 0B then owns walking and collision on the moving deck.
+
+## Phase 0B-2 cabin palette
+
+Matching development builds extend the one-byte palette without changing earlier IDs
+or frame lengths. IDs 12 and 13 are the lower and upper halves of an open north-facing
+oak door with left hinge and no power. ID 14 is a straight bottom stone stair facing
+south. IDs 15–17 are dry oak fences connected east, east and west, or west respectively.
+Other variants remain unsupported. Use the same build on both devices.
+
+With the run stopped, `sync cabin` requires an unmodified marked floor and air in
+all three layers above it. Check the complete volume before writing. Preserve
+`sync create` for the flat fixture. Place a roofed cabin at X −2…2, Z 2…6 with
+the entrance at (0,1,2), stairs at X −5 rising south to a landing, and a row of
+fences at Z −3. These are stationary local shapes. Door operation is deferred.

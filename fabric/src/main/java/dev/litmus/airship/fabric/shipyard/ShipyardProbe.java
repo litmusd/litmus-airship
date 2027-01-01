@@ -89,7 +89,7 @@ public final class ShipyardProbe extends SavedData {
                                         .executes(ctx -> execute(ctx.getSource(), action)));
                     }
                     var commands = Commands.literal("sync");
-                    for (String action : new String[]{"create", "start", "run", "watch", "resync", "stop", "status"})
+                    for (String action : new String[]{"create", "cabin", "start", "run", "watch", "resync", "stop", "status"})
                         commands.then(Commands.literal(action)
                                 .executes(ctx -> ShipSyncProbe.execute(ctx.getSource(), action)));
                     dispatcher.register(
