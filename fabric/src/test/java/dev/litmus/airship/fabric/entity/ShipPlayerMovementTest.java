@@ -8,6 +8,22 @@ import static org.junit.jupiter.api.Assertions.*;
 import static dev.litmus.airship.core.entity.ShipAttachmentState.*;
 
 class ShipPlayerMovementTest {
+    @Test void crouchChecksTheProposedFootprintAcrossTurnsAndOpenings() {
+        var deck = new ShipCollisionService((x,y,z) ->
+                DeckPalette.state(y==0 && (x!=2 || z!=2) ? 0 : 4),.3,1.5,.6);
+        for (int angle : new int[]{0,45,90,175}) {
+            var pose = new ShipPose(5,70,-12,Math.toRadians(angle));
+            var feet = new LocalPos(8.23,1,1);
+            var along = pose.toWorld(new LocalVec(0,0,.08));
+            var across = pose.toWorld(new LocalVec(.08,0,0));
+            assertTrue(ShipPlayerMovement.sneakSupport(deck,pose,feet,along.x(),along.z()));
+            assertFalse(ShipPlayerMovement.sneakSupport(deck,pose,feet,across.x(),across.z()));
+            assertFalse(ShipPlayerMovement.sneakSupport(deck,pose,new LocalPos(2.23,1,2.5),
+                    across.x(),across.z()));
+            assertTrue(ShipPlayerMovement.sneakSupport(deck,pose,new LocalPos(0,1,0),
+                    across.x(),across.z()));
+        }
+    }
     @org.junit.jupiter.api.BeforeAll static void init() {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();

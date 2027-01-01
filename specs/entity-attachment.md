@@ -96,3 +96,11 @@ in `sync status`. Allow a new order away from contact. No sliding or damage.
 At a flush east dock, `sync shift 1` and `sync yaw 45` should stop immediately.
 Use `sync shift -5` to back away before turning. Reverse X signs for a west
 dock. A fractional initial gap may remain after the last accepted step.
+
+### Sneaking
+
+Keep vanilla crouch speed and edge backoff. For each X, Z and diagonal
+probe, count either world support or a supporting ship shape under the
+candidate feet. Transform the offset into the deck frame before testing it.
+A dock crossing works in both directions. An opening or exposed edge stops
+a crouched player when the last supported part of the footprint would leave.

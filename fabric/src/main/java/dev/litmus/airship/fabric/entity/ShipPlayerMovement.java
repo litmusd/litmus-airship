@@ -27,6 +27,22 @@ public final class ShipPlayerMovement {
     private double previousY;
     private float renderTurn;
     private boolean docked;
+    /** Vanilla tests offset footprints along X, Z and the diagonal, lowering each by step height. */
+    public static boolean sneakSupport(Entity entity, net.minecraft.world.phys.AABB probe) {
+        if (!(entity instanceof Player player) || !eligible(player)) return false;
+        var m = ((Holder)player).airship$getMovement();
+        if (m == null || m.deck == null) return false;
+        var feet = m.supported() ? m.attachment.feet() : m.current.toLocal(position(player));
+        if (!m.supported() && !player.isOnGround()) return false;
+        return sneakSupport(m.deck,m.current,feet,probe.minX-player.getBoundingBox().minX,
+                probe.minZ-player.getBoundingBox().minZ);
+    }
+
+    static boolean sneakSupport(ShipCollisionService deck, ShipPose pose, LocalPos feet, double dx, double dz) {
+        var offset = pose.toLocal(new WorldVec(dx,0,dz));
+        return deck.supports(new LocalPos(feet.x()+offset.x(),feet.y(),feet.z()+offset.z()));
+    }
+
 
     /** Only the owning client turns. Vanilla sends its resulting absolute yaw to the server. */
     public float turnWithShip(Player player, float degrees, boolean snapped) {
