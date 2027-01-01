@@ -51,8 +51,8 @@ public final class ShipPlayerMovement {
     /** A newly thrown item can hit a cabin wall before its first landing. */
     void launch(ShipCollisionService context, ShipPose pose, WorldPos start) {
         var q = pose.toLocal(start);
-        if (q.y()<1 || q.y()>4.5 || !context.clear(q)) return;
-        var below = new WorldPos(start.x(),pose.wy()+1,start.z());
+        if (q.y()<0 || q.y()>4.5 || !context.clear(q)) return;
+        var below = new WorldPos(start.x(),pose.wy(),start.z());
         if (context.board(pose,below,start.y())==null) return;
         attachment = new ShipAttachment(context.supports(q) ? SUPPORTED : SHIP_AIRBORNE,q);
         projected = start;

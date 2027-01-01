@@ -2,7 +2,6 @@ package dev.litmus.airship.fabric.entity;
 
 import dev.litmus.airship.core.entity.*;
 import dev.litmus.airship.core.collision.*;
-import dev.litmus.airship.fabric.sync.DeckPalette;
 import dev.litmus.airship.core.math.*;
 import java.util.*;
 import net.minecraft.core.BlockPos;
@@ -64,13 +63,13 @@ public record ShipCollisionService(BlocksAt blocks, double radius, double height
     public ShipAttachment board(ShipPose pose, WorldPos end, double previousY) {
         double start = previousY - pose.wy();
         var p = pose.toLocal(end);
-        if (start < 1-CONTACT_SLOP || p.y() > 4+CONTACT_SLOP || end.y() > previousY
+        if (start < -CONTACT_SLOP || p.y() > 4.5+CONTACT_SLOP || end.y() > previousY
                 || Math.max(Math.abs(p.x()), Math.abs(p.z())) > 8+radius) return null;
         var sweep = box(p).expandTowards(0,start-p.y(),0);
         var nearby = shapes(sweep);
         double highest = Double.NEGATIVE_INFINITY;
         for (var shape : nearby) for (var b : shape.toAabbs()) {
-            if (b.maxY <= highest || b.maxY <= 1 || b.maxY > start+CONTACT_SLOP
+            if (b.maxY <= highest || b.maxY > start+CONTACT_SLOP
                     || b.maxY < p.y()-CONTACT_SLOP || b.maxX <= sweep.minX+SHAPE_EPSILON
                     || b.minX >= sweep.maxX-SHAPE_EPSILON || b.maxZ <= sweep.minZ+SHAPE_EPSILON
                     || b.minZ >= sweep.maxZ-SHAPE_EPSILON) continue;
@@ -81,11 +80,8 @@ public record ShipCollisionService(BlocksAt blocks, double radius, double height
             if (Sat5Axis.test(OrientedBox2D.fromLocalAabb(local,pose),feet).colliding())
                 highest = b.maxY;
         }
-        var hit = Double.isFinite(highest)
-                ? new ShipAttachment(SUPPORTED,new LocalPos(p.x(),highest,p.z()))
-                : new ShipPhysicsContext((x,z) -> DeckPalette.supportsPlayer(blocks.get(x,0,z)),radius)
-                        .board(pose,end,previousY);
-        if (hit == null) return null;
+        if (!Double.isFinite(highest)) return null;
+        var hit = new ShipAttachment(SUPPORTED,new LocalPos(p.x(),highest,p.z()));
         var body = box(hit.feet()).deflate(SHAPE_EPSILON);
         for (var shape : nearby) for (var part : shape.toAabbs())
             if (body.intersects(part)) return null;
@@ -129,7 +125,7 @@ public record ShipCollisionService(BlocksAt blocks, double radius, double height
         }
         var end = new LocalPos(q.x()+delta.x(), q.y()+delta.y(), q.z()+delta.z());
         boolean outside = Math.max(Math.abs(end.x()),Math.abs(end.z())) > 8 + radius + DETACH_MARGIN
-                || end.y() < 1 - DETACH_MARGIN;
+                || (end.y() < 1 - DETACH_MARGIN && Shapes.collide(Y,box(end),shapes,-1) <= -1);
         // A client may already have climbed a half step. Its positive Y displacement
         // still ends on a real support face. A jump has no support beneath the feet.
         var state = outside ? WORLD : supported(box(end),shapes)

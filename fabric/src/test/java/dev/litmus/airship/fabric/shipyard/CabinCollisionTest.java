@@ -5,6 +5,8 @@ import dev.litmus.airship.core.math.*;
 import dev.litmus.airship.fabric.entity.ShipCollisionService;
 import dev.litmus.airship.fabric.sync.ShipImage;
 import net.minecraft.SharedConstants;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -103,5 +105,22 @@ class CabinCollisionTest {
         assertTrue(hit.blockZ());
         assertEquals(1,hit.attachment().feet().y(),EPS);
         assertEquals(.7,hit.attachment().feet().z(),EPS);
+    }
+
+    @Test void editedFloorUsesActualTopFaces() {
+        var pose = new ShipPose(0,0,0,.6);
+        var end = pose.toWorld(new LocalPos(.5,0,.5));
+        for (var half : new SlabType[]{SlabType.BOTTOM,SlabType.TOP}) {
+            var slab = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE,half);
+            var deck = new ShipCollisionService((x,y,z)->y==0 ? slab : Blocks.AIR.defaultBlockState(),.3,1.8,.6);
+            var hit = deck.board(pose,end,2);
+            assertEquals(half==SlabType.BOTTOM ? .5 : 1,hit.feet().y(),EPS);
+            assertEquals(SUPPORTED,deck.move(hit,new LocalVec(0,-.08,0)).attachment().state());
+        }
+        var light = new ShipCollisionService((x,y,z)->Blocks.TORCH.defaultBlockState(),.3,1.8,.6);
+        assertNull(light.board(pose,end,5));
+        var fence = new ShipCollisionService((x,y,z)->y==3 ? Blocks.OAK_FENCE.defaultBlockState()
+                : Blocks.AIR.defaultBlockState(),.3,1.8,.6);
+        assertEquals(4.5,fence.board(pose,pose.toWorld(new LocalPos(.5,4.5,.5)),5).feet().y(),EPS);
     }
 }
