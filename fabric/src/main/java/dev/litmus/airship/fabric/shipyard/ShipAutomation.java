@@ -95,7 +95,8 @@ public final class ShipAutomation {
         if (image==null) return;
         for (int i=0;i<ShipImage.SIZE;i++) {
             var contact = DeckPalette.state(image.get(i));
-            if (contact.is(Blocks.CACTUS) || contact.is(Blocks.MAGMA_BLOCK)
+            if (contact.is(Blocks.TRIPWIRE) || contact.is(Blocks.POWDER_SNOW)
+                    || contact.getBlock() instanceof net.minecraft.world.level.block.CampfireBlock || contact.is(Blocks.CACTUS) || contact.is(Blocks.MAGMA_BLOCK)
                     || contact.is(Blocks.SWEET_BERRY_BUSH) || contact.is(Blocks.COBWEB)) {
                 var pos = SyncDeckFixture.position(chunk,i);
                 for (var e : entities(chunk.getLevel(),Entity.class,new AABB(pos).inflate(0,.02,0))) {

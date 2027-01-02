@@ -78,6 +78,16 @@ record ShipInteractionContext(ServerPlayer player, LevelChunk chunk, ShipPose po
         if (state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER))
             checkMechanism(image,state);
         var previous = player.containerMenu;
+        if (state.is(Blocks.LECTERN) && player.getMainHandItem().is(net.minecraft.tags.ItemTags.LECTERN_BOOKS)
+                && LecternBlock.tryPlaceBook(player,chunk.getLevel(),hit.getBlockPos(),state,player.getMainHandItem()))
+            return true;
+        if (state.is(Blocks.JUKEBOX) && player.getMainHandItem().getItem() instanceof net.minecraft.world.item.RecordItem
+                && !state.getValue(JukeboxBlock.HAS_RECORD)) {
+            player.getMainHandItem().getItem().useOn(new net.minecraft.world.item.context.UseOnContext(player,InteractionHand.MAIN_HAND,hit) {
+                @Override public net.minecraft.world.level.Level getLevel() { return chunk.getLevel(); }
+            });
+            return true;
+        }
         var result = state.use(chunk.getLevel(),player,InteractionHand.MAIN_HAND,hit);
         if (player.containerMenu!=previous && player.containerMenu instanceof ShipMenu.Holder menu)
             menu.airship$bind(new ShipMenu(player,run,target.index(),state.getBlock(),

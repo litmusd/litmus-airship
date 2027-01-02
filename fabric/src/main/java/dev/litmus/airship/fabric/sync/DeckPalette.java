@@ -67,6 +67,9 @@ public final class DeckPalette {
 
     public static boolean usable(BlockState state) {
         return state.is(Blocks.TNT) || state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
+                || state.is(Blocks.LECTERN) || state.is(Blocks.CHISELED_BOOKSHELF) || state.is(Blocks.JUKEBOX)
+                || state.getBlock() instanceof CampfireBlock || state.is(Blocks.BELL)
+                || state.is(Blocks.DAYLIGHT_DETECTOR) || state.is(Blocks.DECORATED_POT)
                 || state.getBlock() instanceof ShulkerBoxBlock || state.is(Blocks.ENDER_CHEST)
                 || state.is(Blocks.GRINDSTONE) || state.is(Blocks.LOOM) || state.is(Blocks.CARTOGRAPHY_TABLE)
                 || state.is(Blocks.STONECUTTER) || state.is(Blocks.ENCHANTING_TABLE)
@@ -89,6 +92,8 @@ public final class DeckPalette {
                 || state.is(Blocks.HONEY_BLOCK) || usable(state) || block instanceof BasePressurePlateBlock
                 || state.is(Blocks.REDSTONE_BLOCK) || state.is(Blocks.REDSTONE_LAMP) || state.is(Blocks.OBSERVER)
                 || state.is(Blocks.REDSTONE_TORCH) || state.is(Blocks.REDSTONE_WALL_TORCH)) return true;
+        if (state.is(Blocks.TRIPWIRE) || state.is(Blocks.TRIPWIRE_HOOK) || state.is(Blocks.SPONGE)
+                || state.is(Blocks.TURTLE_EGG) || state.is(Blocks.FROGSPAWN) || state.is(Blocks.POWDER_SNOW)) return true;
         if (block instanceof BedBlock || block instanceof TallGrassBlock) return true;
         if (state.hasBlockEntity() || block.asItem()==Items.AIR
                 || state.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
