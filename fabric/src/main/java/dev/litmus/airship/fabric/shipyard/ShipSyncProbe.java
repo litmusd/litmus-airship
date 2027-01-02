@@ -28,6 +28,7 @@ import net.minecraft.world.level.Level;
 final class ShipSyncProbe {
     private SyncRun<ServerPlayer> active;
     final java.util.List<net.minecraft.world.phys.AABB> pistonSweep = new java.util.ArrayList<>();
+    final ShipRails rails = new ShipRails();
     SyncRun<ServerPlayer> currentRun() { return active; }
     private final ShipItemMovement items = new ShipItemMovement();
 
@@ -286,6 +287,7 @@ final class ShipSyncProbe {
             openLids = Set.of();
             items.clear();
             active = null;
+            rails.clear();
             pistonSweep.clear();
         }
     }

@@ -68,6 +68,12 @@ public final class ShipAutomation {
         return entities(level,Entity.class,area);
     }
 
+    public static <T extends Entity> List<T> carts(Level level, Class<T> type, AABB area,
+                                                  java.util.function.Predicate<? super T> filter) {
+        if (level.dimension()!=ShipyardLevel.KEY) return level.getEntitiesOfClass(type,area,filter);
+        return entities(level,type,area).stream().filter(filter).toList();
+    }
+
     public static <T extends Entity> List<T> entities(Level level, Class<T> type, AABB area) {
         if (level.dimension()!=ShipyardLevel.KEY || !(level instanceof ServerLevel yard)
                 || index(BlockPos.containing(area.getCenter()))<0) return level.getEntitiesOfClass(type,area);
