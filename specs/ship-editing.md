@@ -160,3 +160,10 @@ Keep cart identity and riders in the overworld. Evaluate the local track
 with a detached vanilla cart. Transform its result at the next ship pose.
 Query projected carts for detector rails and apply activator effects to
 the real cart. Add ship surface velocity once on rail exit.
+
+### Compatibility audit
+
+Enumerate vanilla block items and round-trip every state in enabled families.
+Keep registry coverage distinct from functional gameplay checks. Bind loom,
+stonecutter, cartography, grindstone and enchantment menus to the same
+projected owner reach. Guard powered gate and trapdoor shape changes.

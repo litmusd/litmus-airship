@@ -30,9 +30,17 @@ public final class ShipFlow {
     public static boolean blocked(Level level, BlockPos pos, BlockState next) {
         if (level.dimension()!=ShipyardLevel.KEY || !(level instanceof ServerLevel yard)) return false;
         int index = ShipAutomation.index(pos);
-        if (index<0) return next.getBlock() instanceof BaseFireBlock || !next.getFluidState().isEmpty();
+        if (index<0) return next.getBlock() instanceof BaseFireBlock || !next.getFluidState().isEmpty()
+                || next.is(Blocks.CACTUS) || next.is(Blocks.SUGAR_CANE);
+        boolean mechanism = next.getBlock() instanceof TrapDoorBlock || next.getBlock() instanceof FenceGateBlock;
+        if (mechanism && level.getBlockState(pos).is(next.getBlock()))
+            return obstructed(yard,index,next);
         if (!(next.is(Blocks.STONE) || next.is(Blocks.OBSIDIAN) || next.is(Blocks.COBBLESTONE)
                 || next.is(Blocks.BASALT)) || !(level.getBlockState(pos).getBlock() instanceof LiquidBlock)) return false;
+        return obstructed(yard,index,next);
+    }
+
+    private static boolean obstructed(ServerLevel yard, int index, BlockState next) {
         var run = ShipAutomation.run(yard);
         if (run==null) return false;
         var world = yard.getServer().overworld();

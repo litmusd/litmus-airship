@@ -67,6 +67,13 @@ public final class DeckPalette {
 
     public static boolean usable(BlockState state) {
         return state.is(Blocks.TNT) || state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
+                || state.is(Blocks.GRINDSTONE) || state.is(Blocks.LOOM) || state.is(Blocks.CARTOGRAPHY_TABLE)
+                || state.is(Blocks.STONECUTTER) || state.is(Blocks.ENCHANTING_TABLE)
+                || state.getBlock() instanceof TrapDoorBlock || state.getBlock() instanceof FenceGateBlock
+                || state.getBlock() instanceof AbstractCauldronBlock || state.getBlock() instanceof CakeBlock
+                || state.getBlock() instanceof CandleBlock || state.getBlock() instanceof CandleCakeBlock
+                || state.getBlock() instanceof FlowerPotBlock || state.is(Blocks.COMPOSTER)
+                || state.is(Blocks.NOTE_BLOCK) || state.is(Blocks.SWEET_BERRY_BUSH)
                 || state.getBlock() instanceof ButtonBlock || state.getBlock() instanceof DiodeBlock
                 || state.is(Blocks.REDSTONE_WIRE) || state.getBlock() instanceof DispenserBlock
                 || state.is(Blocks.BARREL) || state.is(Blocks.HOPPER) || state.is(Blocks.BREWING_STAND)
@@ -84,6 +91,26 @@ public final class DeckPalette {
         if (state.hasBlockEntity() || block.asItem()==Items.AIR
                 || state.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
                         net.minecraft.core.BlockPos.ZERO)<0) return false;
+        if (block instanceof IronBarsBlock || block instanceof WallBlock || block instanceof CarpetBlock
+                || block instanceof GlazedTerracottaBlock || block instanceof DropExperienceBlock
+                || block instanceof WeatheringCopperFullBlock || block instanceof LeavesBlock
+                || block instanceof AmethystBlock || block instanceof AmethystClusterBlock
+                || block instanceof CropBlock || block instanceof FlowerBlock || block instanceof RootsBlock
+                || block instanceof HugeMushroomBlock || block instanceof RedStoneOreBlock
+                || block instanceof BaseCoralPlantBlock || block instanceof BaseCoralFanBlock
+                || block instanceof CoralBlock || block instanceof IceBlock || block instanceof HalfTransparentBlock
+                || block instanceof SnowyDirtBlock || block instanceof PumpkinBlock || block instanceof NyliumBlock
+                || block instanceof AzaleaBlock || block instanceof CoralPlantBlock) return true;
+        if (state.is(Blocks.LADDER) || state.is(Blocks.CRYING_OBSIDIAN) || state.is(Blocks.NETHERRACK)
+                || state.is(Blocks.WET_SPONGE) || state.is(Blocks.MELON) || state.is(Blocks.MOSS_BLOCK)
+                || state.is(Blocks.SOUL_SAND) || state.is(Blocks.MUD) || state.is(Blocks.MANGROVE_ROOTS)
+                || state.is(Blocks.ROOTED_DIRT) || state.is(Blocks.FLETCHING_TABLE) || state.is(Blocks.END_ROD)
+                || state.is(Blocks.LIGHTNING_ROD) || state.is(Blocks.TARGET) || state.is(Blocks.SCULK)
+                || state.is(Blocks.SNOW) || state.is(Blocks.FARMLAND) || state.is(Blocks.DIRT_PATH)
+                || state.is(Blocks.NETHER_WART) || state.is(Blocks.COCOA) || state.is(Blocks.DEAD_BUSH)
+                || state.is(Blocks.SUGAR_CANE) || state.is(Blocks.SPORE_BLOSSOM) || state.is(Blocks.HANGING_ROOTS)
+                || state.is(Blocks.NETHER_SPROUTS) || state.is(Blocks.LILY_PAD) || state.is(Blocks.SEA_PICKLE)
+                || state.is(Blocks.CACTUS) || state.is(Blocks.MAGMA_BLOCK) || state.is(Blocks.COBWEB)) return true;
         if (block.getClass()==Block.class)
             return state.getProperties().isEmpty() && supportsPlayer(state);
         return block instanceof RotatedPillarBlock || block instanceof AbstractGlassBlock
@@ -94,7 +121,7 @@ public final class DeckPalette {
 
     public static boolean capturable(BlockState state) {
         Integer code = CODES.get(state);
-        return code!=null && (code<FIRST || state.getBlock() instanceof BaseFireBlock || state.getBlock() instanceof LiquidBlock || state.is(Blocks.PISTON_HEAD) || buildingState(state));
+        return code!=null && (code<FIRST || state.getBlock() instanceof BaseCoralWallFanBlock || state.getBlock() instanceof BushBlock && state.getBlock().asItem()==Items.AIR || state.getBlock() instanceof BaseFireBlock || state.getBlock() instanceof LiquidBlock || state.is(Blocks.PISTON_HEAD) || buildingState(state));
     }
 
     public static boolean editable(BlockState state) {

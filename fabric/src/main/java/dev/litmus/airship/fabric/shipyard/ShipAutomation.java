@@ -5,6 +5,7 @@ import dev.litmus.airship.core.collision.*;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.BasePressurePlateBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
 import java.util.List;
 import dev.litmus.airship.fabric.sync.*;
@@ -93,6 +94,16 @@ public final class ShipAutomation {
         var image = run.image();
         if (image==null) return;
         for (int i=0;i<ShipImage.SIZE;i++) {
+            var contact = DeckPalette.state(image.get(i));
+            if (contact.is(Blocks.CACTUS) || contact.is(Blocks.MAGMA_BLOCK)
+                    || contact.is(Blocks.SWEET_BERRY_BUSH) || contact.is(Blocks.COBWEB)) {
+                var pos = SyncDeckFixture.position(chunk,i);
+                for (var e : entities(chunk.getLevel(),Entity.class,new AABB(pos).inflate(0,.02,0))) {
+                    if (contact.is(Blocks.MAGMA_BLOCK)) {
+                        if (e.getY()>=pose(run).wy()+i/256+1) contact.getBlock().stepOn(chunk.getLevel(),pos,contact,e);
+                    } else contact.entityInside(chunk.getLevel(),pos,e);
+                }
+            }
             if (DeckPalette.state(image.get(i)).getBlock() instanceof net.minecraft.world.level.block.BaseFireBlock) {
                 var fire = SyncDeckFixture.position(chunk,i);
                 for (var e : entities(chunk.getLevel(),Entity.class,new AABB(fire)))

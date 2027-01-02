@@ -213,7 +213,7 @@ final class ShipEditor {
         AbstractFurnaceBlockEntity furnace = null;
         if (old.hasBlockEntity()) {
             var entity = chunk.getBlockEntity(storage);
-            if (!(entity instanceof Container) && !(entity instanceof ComparatorBlockEntity)) {
+            if (entity==null) {
                 hint(player,"Ship container is unavailable");
                 return;
             }
