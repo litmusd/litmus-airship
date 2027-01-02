@@ -148,9 +148,9 @@ Sample the projected player body and eye separately for vanilla swimming.
 
 ### TNT and fire
 
-Use the overworld entity for the fuse, passenger-space damage and terrain
+For primed TNT and TNT carts, use the overworld entity for the fuse, passenger-space damage and terrain
 blast. Apply a second structural explosion at the inverse-transformed
-detonation point, clipping its destruction list to the fixture. Project
+detonation point with the original blast radius and drop policy, clipping its destruction list to the fixture. Project
 chain reactions and drops. Limit fire placement to storage and ignite
 overlapping overworld entities. Reject fluid solidification into obstacles.
 

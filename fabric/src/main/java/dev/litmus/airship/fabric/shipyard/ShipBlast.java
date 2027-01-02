@@ -22,18 +22,19 @@ public final class ShipBlast {
     }
 
     // Vanilla owns the overworld blast. Only resolve structural damage a second time.
-    public static void mirror(PrimedTnt tnt) {
+    public static void mirror(net.minecraft.world.entity.Entity tnt, double x, double y, double z,
+                              float radius, Explosion.BlockInteraction interaction) {
+        if (!(tnt instanceof PrimedTnt || tnt instanceof net.minecraft.world.entity.vehicle.MinecartTNT)
+                || interaction==Explosion.BlockInteraction.KEEP) return;
         if (!(tnt.level instanceof ServerLevel world) || world.dimension()!=Level.OVERWORLD) return;
         var yard = world.getServer().getLevel(ShipyardLevel.KEY);
         if (yard==null) return;
         var run = ShipAutomation.run(yard);
         if (run==null) return;
-        var p = ShipAutomation.pose(run).toLocal(new WorldPos(tnt.getX(),tnt.getY(.0625),tnt.getZ()));
-        if (Math.abs(p.x())>16 || Math.abs(p.z())>16 || p.y() < -8 || p.y()>12) return;
-        var blast = new Explosion(yard,null,p.x()+8,p.y()+128,p.z()+8,4,false,
-                yard.getGameRules().getBoolean(GameRules.RULE_TNT_EXPLOSION_DROP_DECAY)
-                        ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY);
-        resolve(blast);
+        var p = ShipAutomation.pose(run).toLocal(new WorldPos(x,y,z));
+        double reach = radius*2;
+        if (Math.abs(p.x())>8+reach || Math.abs(p.z())>8+reach || p.y() < -reach || p.y()>4+reach) return;
+        resolve(new Explosion(yard,null,p.x()+8,p.y()+128,p.z()+8,radius,false,interaction));
     }
 
     private static void resolve(Explosion blast) {
