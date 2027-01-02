@@ -80,7 +80,7 @@ public final class DeckPalette {
                 || state.is(Blocks.BARREL) || state.is(Blocks.HOPPER) || state.is(Blocks.BREWING_STAND)
                 || state.getBlock() instanceof AbstractFurnaceBlock || state.is(Blocks.SMITHING_TABLE)
                 || state.getBlock() instanceof AnvilBlock
-                || state.is(Blocks.CHEST);
+                || state.getBlock() instanceof ChestBlock;
     }
 
     private static boolean buildingState(BlockState state) {

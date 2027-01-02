@@ -135,7 +135,7 @@ final class ShipEditor {
                 if (ShipTools.use(ctx,stack) || ctx.use(run)) {
                     if (player.containerMenu!=player.inventoryMenu) {
                         shipMenu = player.containerMenu;
-                        lid = DeckPalette.state(image.get(hit.index())).is(Blocks.CHEST)
+                        lid = DeckPalette.state(image.get(hit.index())).getBlock() instanceof net.minecraft.world.level.block.ChestBlock
                                 ? new LidUpdate(request.ship(),hit.index(),true) : null;
                     }
                     cancel(yard.sync);

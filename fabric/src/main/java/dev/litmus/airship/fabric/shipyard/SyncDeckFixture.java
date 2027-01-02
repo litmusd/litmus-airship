@@ -57,10 +57,11 @@ final class SyncDeckFixture {
                 throw new IllegalStateException("Unsupported local (" + (i % 16 - 8) + "," + i / 256
                         + "," + (i / 16 % 16 - 8) + ") " + state);
             }
-            if (state.is(Blocks.CHEST)) {
+            if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock) {
                 try {
                     int mate = ShipBuildPlan.partner(i,state);
-                    if (mate>=0 && ShipBuildPlan.partner(mate,read.apply(mate))!=i)
+                    if (mate>=0 && (!read.apply(mate).is(state.getBlock())
+                            || ShipBuildPlan.partner(mate,read.apply(mate))!=i))
                         throw new IllegalStateException("Unpaired chest at cell "+i);
                 } catch (IllegalArgumentException outside) {
                     throw new IllegalStateException("Invalid chest at cell "+i,outside);

@@ -57,7 +57,7 @@ public final class ShipMenu {
         var pos = SyncDeckFixture.position(chunk,index);
         var state = chunk.getBlockState(pos);
         if (block instanceof AnvilBlock) return state.getBlock() instanceof AnvilBlock;
-        if (opened.is(Blocks.CHEST) && state!=opened) return false;
+        if (opened.getBlock() instanceof ChestBlock && state!=opened) return false;
         if (mate>=0 && (other==null || other.isRemoved()
                 || chunk.getBlockEntity(SyncDeckFixture.position(chunk,mate))!=other)) return false;
         return state.is(block) && (!block.defaultBlockState().hasBlockEntity()
