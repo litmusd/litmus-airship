@@ -66,8 +66,7 @@ public final class DeckPalette {
                 || state.is(Blocks.BARREL) || state.is(Blocks.HOPPER) || state.is(Blocks.BREWING_STAND)
                 || state.getBlock() instanceof AbstractFurnaceBlock || state.is(Blocks.SMITHING_TABLE)
                 || state.getBlock() instanceof AnvilBlock
-                || state.is(Blocks.CHEST) && state.getFluidState().isEmpty()
-                && state.getValue(ChestBlock.TYPE)==net.minecraft.world.level.block.state.properties.ChestType.SINGLE;
+                || state.is(Blocks.CHEST) && state.getFluidState().isEmpty();
     }
 
     private static boolean buildingState(BlockState state) {

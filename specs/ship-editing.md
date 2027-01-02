@@ -64,7 +64,7 @@ delays lamp shutoff. Synchronize the resulting geometry on the next scan.
 
 ### Ship menus
 
-Open vanilla crafting tables and dry single chests with the real player.
+Open vanilla crafting tables and dry single or double chests with the real player.
 Never send a Shipyard position or chest contents in geometry messages.
 Bind only a menu opened by the verified interaction. Its owner must stay
 alive, in the overworld, subscribed and within eight blocks of the current
@@ -72,13 +72,13 @@ projected center. Check that the same block and container instance still
 exist. Reject ship edits while a menu is open. Ordinary menus retain their
 vanilla validity logic.
 
-Render single chests as detached block entities under the shared frame
-transform. Reject double or waterlogged placement. Before removing a chest,
+Render chests as detached block entities under the shared frame
+transform. Reject waterlogged placement. Before removing a chest,
 retain its contents and rollback data. Restore the block entity on write
 failure. On success, emit its contents once at the overworld position with
 normal pickup delay and block drop rules.
 
-For a dry single chest, send the 19-byte `lid_v1` message (run UUID,
+For each occupied chest cell, send the 19-byte `lid_v1` message (run UUID,
 unsigned short local index, 0 closed or 1 open) on first open and last close.
 Send current open lids after a bootstrap. Animate the detached model without
 rebuilding geometry, sharing inventory contents or relying on Shipyard
@@ -101,3 +101,9 @@ Anvils use the vanilla repair menu, including cost and wear. Require full
 solid support for placement. Removing that support detaches the anvil as
 an item on the deck while falling entity transfer is unavailable. Permit
 the same open menu through wear changes and close it on destruction.
+
+Resolve dry chest pair placement from vanilla facing and type. Capture only
+reciprocal pairs inside the fixture. A join or split must publish both states
+together. Bind the menu to both original container identities and the opened
+shape. Splitting or joining closes stale menus. On a split, retain the other
+half's inventory and drop only the removed half and its contents.

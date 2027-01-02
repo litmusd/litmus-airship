@@ -64,10 +64,29 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
         return change(image,i,next);
     }
 
+    static int partner(int index,BlockState state) {
+        if (!state.is(Blocks.CHEST) || state.getValue(ChestBlock.TYPE)==ChestType.SINGLE) return -1;
+        int partner = new ShipTarget(index,ChestBlock.getConnectedDirection(state),0).adjacent();
+        if (partner<0) throw new IllegalArgumentException("Double chest exceeds ship bounds");
+        return partner;
+    }
+
     static ShipBuildPlan change(ShipImage old,int target,BlockState next) {
         int[] cells = new int[ShipImage.SIZE];
         for (int i=0;i<cells.length;i++) cells[i] = old.get(i);
         var previous = DeckPalette.state(cells[target]);
+        int join = partner(target,next);
+        int split = partner(target,previous);
+        if (join>=0 || split>=0) {
+            int mate = join>=0 ? join : split;
+            var other = DeckPalette.state(cells[mate]);
+            var half = join>=0 ? next : previous;
+            if (!other.is(Blocks.CHEST) || other.getValue(ChestBlock.FACING)!=half.getValue(ChestBlock.FACING)
+                    || partner(mate,other)!=(join>=0 ? -1 : target))
+                throw new IllegalArgumentException("Invalid double chest connection");
+            var type = join>=0 ? half.getValue(ChestBlock.TYPE).getOpposite() : ChestType.SINGLE;
+            cells[mate] = DeckPalette.index(other.setValue(ChestBlock.TYPE,type));
+        }
         if (next.getBlock() instanceof AnvilBlock && (target<256
                 || !DeckPalette.supportsPlayer(DeckPalette.state(cells[target-256]))))
             throw new IllegalArgumentException("Anvils need a full solid floor on the ship");

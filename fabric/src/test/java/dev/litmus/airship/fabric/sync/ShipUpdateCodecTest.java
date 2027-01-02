@@ -20,7 +20,7 @@ class ShipUpdateCodecTest {
             assertFalse(DeckPalette.editable(block.defaultBlockState()),block.toString());
         assertFalse(DeckPalette.capturable(Blocks.CHEST.defaultBlockState().setValue(
                 net.minecraft.world.level.block.ChestBlock.WATERLOGGED,true)));
-        assertFalse(DeckPalette.capturable(Blocks.CHEST.defaultBlockState().setValue(
+        assertTrue(DeckPalette.capturable(Blocks.CHEST.defaultBlockState().setValue(
                 net.minecraft.world.level.block.ChestBlock.TYPE,
                 net.minecraft.world.level.block.state.properties.ChestType.LEFT)));
         assertFalse(DeckPalette.editable(Blocks.STONE_SLAB.defaultBlockState().setValue(

@@ -103,4 +103,21 @@ class ShipBuildPlanTest {
             assertEquals(ShipImage.AIR,removed.image().get(base));
         }
     }
+
+    @Test void chestPairIsReciprocalAndNeverWraps() {
+        var single = Blocks.CHEST.defaultBlockState();
+        for (var face : Direction.Plane.HORIZONTAL) {
+            var half = single.setValue(ChestBlock.FACING,face).setValue(ChestBlock.TYPE,ChestType.LEFT);
+            int other = ShipBuildPlan.partner(base,half);
+            var first = ShipBuildPlan.change(image,other,single.setValue(ChestBlock.FACING,face));
+            var pair = ShipBuildPlan.change(first.image(),base,half);
+            assertEquals(2,pair.changed().size());
+            assertEquals(base,ShipBuildPlan.partner(other,DeckPalette.state(pair.image().get(other))));
+            var split = ShipBuildPlan.remove(pair.image(),base);
+            assertEquals(first.image().get(other),split.image().get(other));
+            assertThrows(IllegalArgumentException.class,()->ShipBuildPlan.change(image,base,half));
+        }
+        var east = single.setValue(ChestBlock.FACING,NORTH).setValue(ChestBlock.TYPE,ChestType.LEFT);
+        assertThrows(IllegalArgumentException.class,()->ShipBuildPlan.partner(index(7,1,0),east));
+    }
 }

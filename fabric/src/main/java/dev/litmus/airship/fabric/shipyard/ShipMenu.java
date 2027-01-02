@@ -5,7 +5,9 @@ import dev.litmus.airship.fabric.sync.ShipSyncCodec.Sample;
 import dev.litmus.airship.fabric.sync.ShipTarget;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import dev.litmus.airship.fabric.sync.DeckPalette;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Attached only to a menu opened by a verified ship hit. Never shared between players. */
@@ -19,6 +21,9 @@ public final class ShipMenu {
     private final int index;
     private final Block block;
     private final BlockEntity entity;
+    private final BlockState opened;
+    private final int mate;
+    private final BlockEntity other;
 
     ShipMenu(ServerPlayer owner, SyncRun<ServerPlayer> run, int index, Block block, BlockEntity entity) {
         this.owner = owner;
@@ -26,6 +31,10 @@ public final class ShipMenu {
         this.index = index;
         this.block = block;
         this.entity = entity;
+        opened = DeckPalette.state(run.image().get(index));
+        mate = ShipBuildPlan.partner(index,opened);
+        other = mate<0 || entity==null || entity.getLevel()==null ? null :
+                entity.getLevel().getBlockEntity(entity.getBlockPos().relative(ChestBlock.getConnectedDirection(opened)));
     }
 
     static boolean withinReach(Sample sample, int index, WorldPos player) {
@@ -47,8 +56,10 @@ public final class ShipMenu {
         var chunk = yard.readyChunk();
         var pos = SyncDeckFixture.position(chunk,index);
         var state = chunk.getBlockState(pos);
-        if (block instanceof net.minecraft.world.level.block.AnvilBlock)
-            return state.getBlock() instanceof net.minecraft.world.level.block.AnvilBlock;
+        if (block instanceof AnvilBlock) return state.getBlock() instanceof AnvilBlock;
+        if (opened.is(Blocks.CHEST) && state!=opened) return false;
+        if (mate>=0 && (other==null || other.isRemoved()
+                || chunk.getBlockEntity(SyncDeckFixture.position(chunk,mate))!=other)) return false;
         return state.is(block) && (!block.defaultBlockState().hasBlockEntity()
                 || entity!=null && !entity.isRemoved() && chunk.getBlockEntity(pos)==entity);
     }
