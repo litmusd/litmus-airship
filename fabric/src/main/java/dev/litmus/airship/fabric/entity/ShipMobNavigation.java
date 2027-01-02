@@ -66,6 +66,8 @@ public final class ShipMobNavigation {
         var target = mob.getTarget();
         var nav = m.navigation;
         if (target==null && nav.job==null) return;
+        long time = mob.level.getDayTime()%24000;
+        if (target==null && (time<2000 || time>=9000)) return;
         var goal = target!=null ? cell(m.pose(),target) : nav.job;
         nav.follow(mob,m,goal,target==null);
     }

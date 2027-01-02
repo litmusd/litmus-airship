@@ -52,6 +52,7 @@ public final class ShipMobMovement {
             ((ShipPlayerMovement.Holder)m).airship$setMovement(null);
             return true;
         });
+        if (world instanceof net.minecraft.server.level.ServerLevel level) ShipVillagers.update(nearby,level);
         previous = pose;
     }
 }

@@ -147,3 +147,8 @@ Route grounded attack targets and assigned workstations on the same
 deck layer through supported local cells with mob-sized clearance. Cache
 local waypoints across turns, recheck the next cell, and let vanilla move
 control handle velocity. Reject ordinary melee through a ship wall.
+
+Assign one reachable local workstation per supported adult villager during
+work hours. Respect existing world jobs and traded professions. Assign
+the profession on arrival, use vanilla restock limits and release the claim
+when unreachable or removed. Never write storage coordinates into memories.
