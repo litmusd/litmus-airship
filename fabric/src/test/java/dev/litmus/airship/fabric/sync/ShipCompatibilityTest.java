@@ -19,7 +19,7 @@ class ShipCompatibilityTest {
             if (!key.startsWith("minecraft:")) continue;
             boolean editable = DeckPalette.editable(block.defaultBlockState());
             lines.add((editable ? "enabled" : "blocked")+" "+block.getClass().getSimpleName()+" "+key);
-            if (Set.of("minecraft:trapped_chest","minecraft:shulker_box","minecraft:red_shulker_box","minecraft:stonecutter","minecraft:loom","minecraft:grindstone","minecraft:cartography_table",
+            if (Set.of("minecraft:blue_bed","minecraft:trapped_chest","minecraft:shulker_box","minecraft:red_shulker_box","minecraft:stonecutter","minecraft:loom","minecraft:grindstone","minecraft:cartography_table",
                     "minecraft:enchanting_table","minecraft:oak_trapdoor","minecraft:oak_fence_gate",
                     "minecraft:glass_pane","minecraft:iron_bars","minecraft:cobblestone_wall",
                     "minecraft:red_carpet","minecraft:diamond_ore","minecraft:wheat_seeds").contains(key))

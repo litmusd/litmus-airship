@@ -278,6 +278,8 @@ final class ShipEditor {
         for (int i : plan.changed()) {
             if (i==index || candidate.get(i)!=ShipImage.AIR) continue;
             var removed = DeckPalette.state(image.get(i));
+            if (removed.getBlock() instanceof net.minecraft.world.level.block.BedBlock
+                    || removed.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) continue;
             if (removed.getBlock() instanceof DoorBlock && (old.getBlock() instanceof DoorBlock
                     || removed.getValue(DoorBlock.HALF)==DoubleBlockHalf.UPPER)) continue;
             var cell = ShipTarget.local(i);
@@ -307,6 +309,10 @@ final class ShipEditor {
     }
 
     private static void drop(ServerLevel world,ServerPlayer player,WorldPos point,BlockState old,ItemStack tool) {
+        if (old.getBlock() instanceof net.minecraft.world.level.block.BedBlock)
+            old = old.setValue(net.minecraft.world.level.block.BedBlock.PART,net.minecraft.world.level.block.state.properties.BedPart.HEAD);
+        if (old.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock)
+            old = old.setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF,DoubleBlockHalf.LOWER);
         if (!world.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) return;
         var at = BlockPos.containing(point.x(),point.y(),point.z());
         for (var drop : Block.getDrops(old,world,at,null,player,tool)) spawn(world,point,drop);

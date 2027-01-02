@@ -46,8 +46,17 @@ public final class ShipFlow {
     public static boolean blocked(Level level, BlockPos pos, BlockState next) {
         if (level.dimension()!=ShipyardLevel.KEY || !(level instanceof ServerLevel yard)) return false;
         int index = ShipAutomation.index(pos);
-        if (index<0) return next.getBlock() instanceof FallingBlock || next.getBlock() instanceof BaseFireBlock || !next.getFluidState().isEmpty()
-                || next.is(Blocks.CACTUS) || next.is(Blocks.SUGAR_CANE);
+        if (index<0) return next.getBlock() instanceof FallingBlock || next.getBlock() instanceof BaseFireBlock
+                || !next.getFluidState().isEmpty() || next.is(Blocks.CACTUS) || next.is(Blocks.SUGAR_CANE)
+                || ShipyardProbe.of(yard).sync.currentRun()!=null && !next.isAir();
+        if (next.getBlock() instanceof GrowingPlantBlock || next.getBlock() instanceof BushBlock
+                || next.getBlock() instanceof LeavesBlock || next.getBlock() instanceof RotatedPillarBlock
+                || next.getBlock() instanceof HugeMushroomBlock || next.getBlock() instanceof ChorusPlantBlock
+                || next.getBlock() instanceof ChorusFlowerBlock || next.is(Blocks.PUMPKIN) || next.is(Blocks.MELON)) {
+            if (!DeckPalette.capturable(next)) return true;
+            if (level.getBlockState(pos).isAir() && !Hull.parts(index,DeckPalette.index(next)).isEmpty())
+                return obstructed(yard,index,next);
+        }
         if (next.getBlock() instanceof FallingBlock || next.is(Blocks.CACTUS) || next.is(Blocks.SUGAR_CANE)
                 || next.is(Blocks.DIRT) || next.is(Blocks.BAMBOO))
             return obstructed(yard,index,next);

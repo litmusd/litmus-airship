@@ -89,9 +89,17 @@ public final class DeckPalette {
                 || state.is(Blocks.HONEY_BLOCK) || usable(state) || block instanceof BasePressurePlateBlock
                 || state.is(Blocks.REDSTONE_BLOCK) || state.is(Blocks.REDSTONE_LAMP) || state.is(Blocks.OBSERVER)
                 || state.is(Blocks.REDSTONE_TORCH) || state.is(Blocks.REDSTONE_WALL_TORCH)) return true;
+        if (block instanceof BedBlock || block instanceof TallGrassBlock) return true;
         if (state.hasBlockEntity() || block.asItem()==Items.AIR
                 || state.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
                         net.minecraft.core.BlockPos.ZERO)<0) return false;
+        if (block instanceof DoublePlantBlock || block instanceof StemBlock
+                || block instanceof SaplingBlock || block instanceof MushroomBlock || block instanceof FungusBlock
+                || block instanceof VineBlock || block instanceof GrowingPlantBlock || block instanceof BambooStalkBlock
+                || block instanceof ChorusPlantBlock || block instanceof ChorusFlowerBlock || block instanceof PinkPetalsBlock
+                || block instanceof GlowLichenBlock || block instanceof SeagrassBlock || block instanceof SporeBlossomBlock
+                || block instanceof BigDripleafBlock || block instanceof ScaffoldingBlock || block instanceof SculkVeinBlock
+                || block instanceof PointedDripstoneBlock || block instanceof CarvedPumpkinBlock) return true;
         if (block instanceof SandBlock || block instanceof GravelBlock || block instanceof ConcretePowderBlock) return true;
         if (block instanceof IronBarsBlock || block instanceof WallBlock || block instanceof CarpetBlock
                 || block instanceof GlazedTerracottaBlock || block instanceof DropExperienceBlock
@@ -123,7 +131,11 @@ public final class DeckPalette {
 
     public static boolean capturable(BlockState state) {
         Integer code = CODES.get(state);
-        return code!=null && (code<FIRST || state.getBlock() instanceof BaseCoralWallFanBlock || state.getBlock() instanceof BushBlock && state.getBlock().asItem()==Items.AIR || state.getBlock() instanceof BaseFireBlock || state.getBlock() instanceof LiquidBlock || state.is(Blocks.PISTON_HEAD) || buildingState(state));
+        return code!=null && (code<FIRST || state.getBlock() instanceof BaseCoralWallFanBlock
+                || state.getBlock() instanceof BushBlock || state.getBlock() instanceof GrowingPlantBlock
+                || state.is(Blocks.BAMBOO_SAPLING) || state.is(Blocks.BIG_DRIPLEAF_STEM)
+                || state.is(Blocks.ATTACHED_PUMPKIN_STEM) || state.is(Blocks.ATTACHED_MELON_STEM)
+                || state.getBlock() instanceof BaseFireBlock || state.getBlock() instanceof LiquidBlock || state.is(Blocks.PISTON_HEAD) || buildingState(state));
     }
 
     public static boolean editable(BlockState state) {

@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 final class SyncDeckFixture {
@@ -56,6 +57,14 @@ final class SyncDeckFixture {
             if (!DeckPalette.capturable(state)) {
                 throw new IllegalStateException("Unsupported local (" + (i % 16 - 8) + "," + i / 256
                         + "," + (i / 16 % 16 - 8) + ") " + state);
+            }
+            if (state.getBlock() instanceof BedBlock) {
+                int mate = new dev.litmus.airship.fabric.sync.ShipTarget(i,
+                        BedBlock.getConnectedDirection(state),0).adjacent();
+                if (mate<0 || !read.apply(mate).is(state.getBlock())
+                        || read.apply(mate).getValue(BedBlock.FACING)!=state.getValue(BedBlock.FACING)
+                        || read.apply(mate).getValue(BedBlock.PART)==state.getValue(BedBlock.PART))
+                    throw new IllegalStateException("Unpaired bed at cell "+i);
             }
             if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock) {
                 try {

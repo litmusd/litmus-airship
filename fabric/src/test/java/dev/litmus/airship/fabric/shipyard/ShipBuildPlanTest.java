@@ -53,6 +53,16 @@ class ShipBuildPlanTest {
         assertEquals(3,ShipBuildPlan.remove(image,base).changed().size());
     }
 
+    @Test void pairsStayInsideAndRemoveTogether() {
+        var bed = Blocks.BLUE_BED.defaultBlockState().setValue(BedBlock.FACING,EAST);
+        assertThrows(IllegalArgumentException.class,()->ShipBuildPlan.change(image,index(7,1,0),bed));
+        var built = ShipBuildPlan.change(image,base,bed).image();
+        assertEquals(BedPart.HEAD,DeckPalette.state(built.get(base+1)).getValue(BedBlock.PART));
+        assertEquals(ShipImage.AIR,ShipBuildPlan.remove(built,base+1).image().get(base));
+        var plant = ShipBuildPlan.change(image,base,Blocks.SUNFLOWER.defaultBlockState()).image();
+        assertEquals(ShipImage.AIR,ShipBuildPlan.remove(plant,base+256).image().get(base));
+    }
+
     @Test void standingWallAndHangingSupport() {
         assertTrue(place(floor,UP,Blocks.COBBLESTONE,1,NORTH).is(Blocks.COBBLESTONE));
         assertTrue(place(base,UP,Blocks.TORCH,2,NORTH).is(Blocks.TORCH));

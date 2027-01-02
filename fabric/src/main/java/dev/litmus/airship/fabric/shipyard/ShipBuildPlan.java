@@ -78,6 +78,24 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
         int[] cells = new int[ShipImage.SIZE];
         for (int i=0;i<cells.length;i++) cells[i] = old.get(i);
         var previous = DeckPalette.state(cells[target]);
+        if (previous.getBlock() instanceof BedBlock) {
+            int mate = new ShipTarget(target,BedBlock.getConnectedDirection(previous),0).adjacent();
+            if (mate>=0 && DeckPalette.state(cells[mate]).is(previous.getBlock())) cells[mate] = ShipImage.AIR;
+        }
+        if (next.getBlock() instanceof BedBlock) {
+            int mate = new ShipTarget(target,next.getValue(BedBlock.FACING),0).adjacent();
+            if (mate<0 || cells[mate]!=ShipImage.AIR) throw new IllegalArgumentException("A bed needs two clear cells");
+            cells[mate] = DeckPalette.index(next.setValue(BedBlock.PART,BedPart.HEAD));
+        }
+        if (previous.getBlock() instanceof DoublePlantBlock) {
+            int mate = target+(previous.getValue(DoublePlantBlock.HALF)==DoubleBlockHalf.UPPER ? -256 : 256);
+            if (mate>=0 && mate<cells.length && DeckPalette.state(cells[mate]).is(previous.getBlock())) cells[mate]=ShipImage.AIR;
+        }
+        if (next.getBlock() instanceof DoublePlantBlock) {
+            if (target+256>=cells.length || cells[target+256]!=ShipImage.AIR)
+                throw new IllegalArgumentException("A tall plant needs two clear cells");
+            cells[target+256] = DeckPalette.index(next.setValue(DoublePlantBlock.HALF,DoubleBlockHalf.UPPER));
+        }
         int join = partner(target,next);
         int split = partner(target,previous);
         if (join>=0 || split>=0) {
