@@ -92,6 +92,7 @@ public final class DeckPalette {
         if (state.hasBlockEntity() || block.asItem()==Items.AIR
                 || state.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
                         net.minecraft.core.BlockPos.ZERO)<0) return false;
+        if (block instanceof SandBlock || block instanceof GravelBlock || block instanceof ConcretePowderBlock) return true;
         if (block instanceof IronBarsBlock || block instanceof WallBlock || block instanceof CarpetBlock
                 || block instanceof GlazedTerracottaBlock || block instanceof DropExperienceBlock
                 || block instanceof WeatheringCopperFullBlock || block instanceof LeavesBlock

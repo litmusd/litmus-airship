@@ -27,11 +27,30 @@ public final class ShipFlow {
         return true;
     }
 
+    public static boolean depart(net.minecraft.world.entity.item.FallingBlockEntity falling) {
+        if (!(falling.level instanceof ServerLevel yard) || yard.dimension()!=ShipyardLevel.KEY
+                || falling.getY()>=128 || falling.getY()<126) return false;
+        var run = ShipAutomation.run(yard);
+        if (run==null) return false;
+        var pose = ShipAutomation.pose(run);
+        var point = pose.toWorld(new LocalPos(falling.getX()-8,falling.getY()-128,falling.getZ()-8));
+        var world = yard.getServer().overworld();
+        var item = new net.minecraft.world.entity.item.ItemEntity(world,point.x(),point.y(),point.z(),
+                new net.minecraft.world.item.ItemStack(falling.getBlockState().getBlock()));
+        if (falling.dropItem && world.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)
+                && !world.addFreshEntity(item)) return true;
+        falling.discard();
+        return true;
+    }
+
     public static boolean blocked(Level level, BlockPos pos, BlockState next) {
         if (level.dimension()!=ShipyardLevel.KEY || !(level instanceof ServerLevel yard)) return false;
         int index = ShipAutomation.index(pos);
-        if (index<0) return next.getBlock() instanceof BaseFireBlock || !next.getFluidState().isEmpty()
+        if (index<0) return next.getBlock() instanceof FallingBlock || next.getBlock() instanceof BaseFireBlock || !next.getFluidState().isEmpty()
                 || next.is(Blocks.CACTUS) || next.is(Blocks.SUGAR_CANE);
+        if (next.getBlock() instanceof FallingBlock || next.is(Blocks.CACTUS) || next.is(Blocks.SUGAR_CANE)
+                || next.is(Blocks.DIRT) || next.is(Blocks.BAMBOO))
+            return obstructed(yard,index,next);
         boolean mechanism = next.getBlock() instanceof TrapDoorBlock || next.getBlock() instanceof FenceGateBlock;
         if (mechanism && level.getBlockState(pos).is(next.getBlock()))
             return obstructed(yard,index,next);

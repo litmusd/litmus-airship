@@ -4,6 +4,6 @@
   "plugin": "dev.litmus.airship.fabric.mixin.ProbePlugin",
   "compatibilityLevel": "JAVA_17",
   "mixins": ["ShipyardTickMixin", "DeckSupportMixin", "ShipMenuMixin", "ShipDoorMixin", "ShipPlateMixin",
-    "ShipDispenseMixin", "ShipSpawnMixin", "ShipPistonMixin", "ShipFlowMixin", "ShipBlastMixin", "ShipMutationMixin", "ShipRailMixin", "ShipDetectorMixin"],
+    "ShipDispenseMixin", "ShipSpawnMixin", "ShipPistonMixin", "ShipFlowMixin", "ShipBlastMixin", "ShipMutationMixin", "ShipRailMixin", "ShipDetectorMixin", "ShipFallMixin"],
   "injectors": { "defaultRequire": 1 }
 }

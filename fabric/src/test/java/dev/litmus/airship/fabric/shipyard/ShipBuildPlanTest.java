@@ -79,7 +79,7 @@ class ShipBuildPlanTest {
         assertEquals(SlabType.DOUBLE,place(base,UP,Blocks.STONE_SLAB,1.5,NORTH).getValue(SlabBlock.TYPE));
         assertFalse(place(base,UP,Blocks.LANTERN,2,NORTH).getValue(LanternBlock.HANGING));
         assertThrows(IllegalArgumentException.class,()->place(floor,DOWN,Blocks.STONE,0,NORTH));
-        assertThrows(IllegalArgumentException.class,()->place(base,EAST,Blocks.SAND,1.5,NORTH));
+        assertThrows(IllegalArgumentException.class,()->place(base,EAST,Blocks.COMMAND_BLOCK,1.5,NORTH));
     }
 
     @Test void axesStairCornersAndFenceConnections() {
