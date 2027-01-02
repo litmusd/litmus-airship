@@ -4,7 +4,7 @@
 
 **First visual checkpoint** — Start the [synchronized deck](ship-sync.md) in a disposable world and run its orbit. Change one interior stone block to gold in the Shipyard. The moving deck should show gold on the first draw after the update arrives. The ship UUID and motion clock stay unchanged. Only one section rebuilds and the server sends no second snapshot.
 
-Follow the [constitution](constitution.md), [Shipyard readiness rules](shipyard.md) and [rendering contract](client-rendering.md). Keep this experiment standalone and compatible with the vanilla renderer without Carpet. Register synchronization receivers on all Fabric clients without a JVM flag. Keep server probe commands development-only and packaged synthetic rendering opt-in. Defer player interaction, collision, arbitrary hull sizes, fluid simulation, block entity rendering and overworld lighting integration.
+Follow the [constitution](constitution.md), [Shipyard readiness rules](shipyard.md) and [rendering contract](client-rendering.md). Keep this experiment standalone and compatible with the vanilla renderer without Carpet. Register synchronization receivers on all Fabric clients without a JVM flag. Keep server probe commands development-only and packaged synthetic rendering opt-in. See the ship editing and attachment specs for interactions, collision, fluids and block entities. Defer arbitrary hull sizes and overworld lighting integration.
 
 ## 1. Capture the final state of each tick
 

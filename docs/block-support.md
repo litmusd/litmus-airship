@@ -5,6 +5,31 @@ Keep the fixture isolated. Test across the slot edge and at nonzero yaw.
 The goal is vanilla simulation in storage, with projected effects in loaded
 overworld space and no player stored in the Shipyard.
 
+## Setup
+
+Use matching development checkouts. The dedicated server can run here
+with `./gradlew -PwithoutCarpet :fabric:runServer` in a fresh run directory.
+Use a separate machine for `./gradlew :fabric:runClient`. The packaged
+server JAR leaves probe mixins disabled. Join as an operator, stand still
+in open space in a flat overworld and run these in chat. Wait for ticking
+readiness after activation. Create the fixture just once per fresh world.
+
+```mcfunction
+/litmus_airship probe activate
+/litmus_airship sync create
+/litmus_airship sync start
+/tp @s ~0.5 ~9.5 ~0.5 0 45
+```
+
+Test stationary first. Use `/litmus_airship sync run` for motion.
+Check `/litmus_airship sync status` for capture failures. Stop the run
+with `/litmus_airship sync stop` before resetting the world. Use a fresh
+fixture for destructive tests. The slot is 16 by 16 with four layers
+including the deck. In the server console, inspect a known storage cell
+using `execute in litmus_airship:shipyard run data get block 8 129 10`
+for a block entity or `execute in litmus_airship:shipyard if block 8 129 10 stone`
+for a material. Do not teleport players into storage.
+
 ## Pistons
 
 Place a sticky piston, a gold block in front and power behind. Cycle power
@@ -58,3 +83,40 @@ Loopback opened stonecutter, loom, cartography, enchanting and grindstone
 menus and toggled a trapdoor. A survival player placed a red shulker with
 seven diamonds and saw all seven in its menu. Creative mining produced one
 packed box with exactly seven diamonds. Check visual facing on the client.
+
+## Additional checks
+
+- Drop sand onto a lower layer, then gravel through an opening. Expect
+  settled sand and a single overworld gravel item. Place a bed with room
+  for both halves and try again across the boundary. Check that the failed
+  placement consumes nothing.
+- Insert and read a book on a lectern. Cross a tripwire and watch its
+  powered state. Put a diamond in a dropper facing out at the edge and pulse
+  it once. Check the slot emptied and one item appeared outside.
+- Edit a sign and reconnect. Check the text survives and the orientation
+  follows the hull. Build a level-one beacon on nine gold blocks and select
+  Speed. Move beyond its range and check the effect expires.
+- Fill a cauldron with a water bucket, light a candle and place and collect
+  powder snow. On separate disposable decks, charge an anchor with glowstone
+  and use a stick on it, then detonate a TNT cart beside a dirt target.
+
+Loopback checks verified gravity outcomes, both bed halves, lectern insertion
+and opening, tripwire power, dropper output, saved sign text after a new
+session and rejection of a duplicate reply, beacon Speed, cauldron filling,
+candle lighting, powder snow pickup and both blast types. Graphical checks,
+range expiry and every placement orientation remain manual.
+
+## Coverage limits
+
+The Fabric test writes `fabric/build/reports/ship-blocks.txt`. It checks
+852 of 863 vanilla block items for palette eligibility and round trips all
+their states. The 11 excluded items are bedrock, barrier, light, three
+command blocks, end portal frame, jigsaw, spawner, structure block and
+structure void. This audit does not exercise every item placement, use,
+drop, renderer or interaction with mobs.
+
+Bed sleeping and respawn are pending. Overflow is a droplet effect only.
+Special dispenser actions beyond the supported output list remain guarded.
+Detached client models do not reproduce every animation, orientation or
+banner pattern. Verify client visuals, swimming, slopes, specialty cart
+inventory transfer and any automation intended for real use separately.
