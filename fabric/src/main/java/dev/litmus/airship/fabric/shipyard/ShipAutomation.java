@@ -1,6 +1,12 @@
 package dev.litmus.airship.fabric.shipyard;
 
-import dev.litmus.airship.core.math.ShipPose;
+import dev.litmus.airship.core.math.*;
+import dev.litmus.airship.core.collision.*;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.BasePressurePlateBlock;
+import net.minecraft.world.level.chunk.LevelChunk;
+import java.util.List;
 import dev.litmus.airship.fabric.sync.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.*;
@@ -48,5 +54,46 @@ public final class ShipAutomation {
                     || Hull.check(Hull.parts(i,code),run.sample(),run.sample(),terrain::shapes)!=null) return true;
         }
         return false;
+    }
+
+    static boolean intersects(AABB local, ShipPose pose, AABB entity) {
+        var plate = OrientedBox2D.fromLocalAabb(new Aabb3d(local.minX,local.minY,local.minZ,
+                local.maxX,local.maxY,local.maxZ),pose);
+        return Sat5Axis.test(plate,new Aabb3d(entity.minX,entity.minY,entity.minZ,
+                entity.maxX,entity.maxY,entity.maxZ)).colliding();
+    }
+
+    public static List<Entity> all(Level level, Entity excluded, AABB area) {
+        if (level.dimension()!=ShipyardLevel.KEY) return level.getEntities(excluded,area);
+        return entities(level,Entity.class,area);
+    }
+
+    public static <T extends Entity> List<T> entities(Level level, Class<T> type, AABB area) {
+        if (level.dimension()!=ShipyardLevel.KEY || !(level instanceof ServerLevel yard)
+                || index(BlockPos.containing(area.getCenter()))<0) return level.getEntitiesOfClass(type,area);
+        var run = run(yard);
+        if (run==null) return List.of();
+        var local = area.move(-8,-128,-8);
+        var pose = pose(run);
+        var center = local.getCenter();
+        var point = pose.toWorld(new LocalPos(center.x,center.y,center.z));
+        var broad = AABB.ofSize(new net.minecraft.world.phys.Vec3(point.x(),point.y(),point.z()),2,1,2);
+        return yard.getServer().overworld().getEntitiesOfClass(type,broad,
+                e -> !e.isSpectator() && intersects(local,pose,e.getBoundingBox()));
+    }
+
+    // Only synthesize entry. Vanilla scheduled ticks handle rechecks and release.
+    static void pressPlates(LevelChunk chunk, SyncRun<ServerPlayer> run) {
+        var image = run.image();
+        if (image==null) return;
+        for (int i=0;i<ShipImage.SIZE;i++) {
+            if (!(DeckPalette.state(image.get(i)).getBlock() instanceof BasePressurePlateBlock)) continue;
+            var p = SyncDeckFixture.position(chunk,i);
+            var state = chunk.getBlockState(p);
+            if (!(state.getBlock() instanceof BasePressurePlateBlock) || state.getSignal(chunk.getLevel(),p,
+                    net.minecraft.core.Direction.UP)>0) continue;
+            var hits = entities(chunk.getLevel(),Entity.class,new AABB(p));
+            if (!hits.isEmpty()) state.entityInside(chunk.getLevel(),p,hits.get(0));
+        }
     }
 }

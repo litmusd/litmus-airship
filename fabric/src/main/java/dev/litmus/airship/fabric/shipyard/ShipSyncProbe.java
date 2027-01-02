@@ -257,6 +257,7 @@ final class ShipSyncProbe {
             else active.hold(capture.moving());
             updateLids();
             movePlayers();
+            ShipAutomation.pressPlates(yard.readyChunk(),active);
             var sample = active.sample();
             items.tick(yard.readyChunk().getLevel().getServer().overworld(),
                     new ShipPose(sample.x(),sample.y(),sample.z(),sample.yaw()),active.motion(),

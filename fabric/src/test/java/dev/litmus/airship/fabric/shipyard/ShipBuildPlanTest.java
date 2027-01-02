@@ -32,8 +32,17 @@ class ShipBuildPlanTest {
         return DeckPalette.state(image.get(plan.target()));
     }
 
+    @Test void rotatedSensorRejectsBroadphaseCorners() {
+        var pose = new dev.litmus.airship.core.math.ShipPose(0,1,0,Math.PI/4);
+        var plate = new net.minecraft.world.phys.AABB(-.4,0,-.4,.4,.25,.4);
+        assertTrue(ShipAutomation.intersects(plate,pose,new net.minecraft.world.phys.AABB(.4,1,0,.5,2,.1)));
+        assertFalse(ShipAutomation.intersects(plate,pose,new net.minecraft.world.phys.AABB(.4,1,.4,.5,2,.5)));
+    }
+
     @Test void removeSignalSupports() {
-        for (var block : java.util.List.of(Blocks.REPEATER,Blocks.REDSTONE_WIRE,Blocks.COMPARATOR)) {
+        for (var block : java.util.List.of(Blocks.REPEATER,Blocks.REDSTONE_WIRE,Blocks.COMPARATOR,
+                Blocks.STONE_PRESSURE_PLATE,Blocks.OAK_PRESSURE_PLATE,Blocks.LIGHT_WEIGHTED_PRESSURE_PLATE,
+                Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE)) {
             var next = ShipBuildPlan.change(image,base,block.defaultBlockState()).image();
             assertEquals(ShipImage.AIR,ShipBuildPlan.remove(next,floor).image().get(base));
         }

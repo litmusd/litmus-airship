@@ -112,6 +112,7 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
             var state = DeckPalette.state(cells[i]);
             boolean door = state.getBlock() instanceof DoorBlock;
             if (!door && !(state.getBlock() instanceof FaceAttachedHorizontalDirectionalBlock)
+                    && !(state.getBlock() instanceof BasePressurePlateBlock)
                     && !(state.getBlock() instanceof DiodeBlock) && !state.is(Blocks.REDSTONE_WIRE)) continue;
             if (door && state.getValue(DoorBlock.HALF)==DoubleBlockHalf.UPPER) continue;
             var pos = ShipTarget.local(i);
@@ -154,6 +155,8 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
             case WALL -> state.getValue(LeverBlock.FACING);
         } : UP;
         var support = pos.relative(normal.getOpposite());
+        if (state.getBlock() instanceof BasePressurePlateBlock
+                && getBlockState(support).isFaceSturdy(this,support,UP,SupportType.CENTER)) return true;
         if (state.is(Blocks.REDSTONE_WIRE) && getBlockState(support).is(Blocks.HOPPER)) return true;
         return getBlockState(support).isFaceSturdy(this,support,normal);
     }

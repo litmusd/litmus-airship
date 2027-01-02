@@ -73,7 +73,8 @@ public final class DeckPalette {
 
     private static boolean buildingState(BlockState state) {
         var block = state.getBlock();
-        if (usable(state) || state.is(Blocks.REDSTONE_BLOCK) || state.is(Blocks.REDSTONE_LAMP) || state.is(Blocks.OBSERVER)
+        if (usable(state) || block instanceof BasePressurePlateBlock
+                || state.is(Blocks.REDSTONE_BLOCK) || state.is(Blocks.REDSTONE_LAMP) || state.is(Blocks.OBSERVER)
                 || state.is(Blocks.REDSTONE_TORCH) || state.is(Blocks.REDSTONE_WALL_TORCH)) return true;
         if (!state.getFluidState().isEmpty() || state.hasBlockEntity() || block.asItem()==Items.AIR
                 || state.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
