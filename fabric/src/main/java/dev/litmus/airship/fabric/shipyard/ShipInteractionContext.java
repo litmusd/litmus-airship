@@ -93,6 +93,18 @@ record ShipInteractionContext(ServerPlayer player, LevelChunk chunk, ShipPose po
             ShipyardProbe.of((net.minecraft.server.level.ServerLevel)chunk.getLevel()).sync.signs.edit(player,run.id(),target.index(),sign);
             return true;
         }
+        if (state.is(Blocks.RESPAWN_ANCHOR)) {
+            int charges = state.getValue(RespawnAnchorBlock.CHARGE);
+            var held = player.getMainHandItem();
+            if (held.is(net.minecraft.world.item.Items.GLOWSTONE) && charges<RespawnAnchorBlock.MAX_CHARGES) {
+                RespawnAnchorBlock.charge(player,chunk.getLevel(),hit.getBlockPos(),state);
+                if (!player.isCreative()) held.shrink(1);
+                return true;
+            }
+            if (charges==0) return false;
+            ShipBlast.anchor(this);
+            return true;
+        }
         var previous = player.containerMenu;
         if (state.is(Blocks.DRAGON_EGG)) {
             var level = chunk.getLevel();

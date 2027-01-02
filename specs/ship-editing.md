@@ -10,10 +10,10 @@ geometry revision, unsigned short cell index, direction byte and action byte
 (0 for one mining tick, 1 for main-hand use or placement). Reject stale or malformed requests.
 The server independently checks the target and chooses the held item.
 
-Phase 0B-8 accepts main-hand dry vanilla building states in DeckPalette.
+Accept main-hand vanilla building states in DeckPalette.
 These include ordinary plain cubes (cobblestone, wool, planks and bricks),
 glass, pillars, slabs, stairs, fences, torches and lanterns. Keep piston heads
-read-only. Reject falling blocks and unadapted block entities. Show a rate-limited
+read-only. Simulate falling blocks inside the slot and release an item below it. Show a rate-limited
 action bar reason for unsupported materials or invalid placement.
 
 Resolve pillar axes, slab halves and merges, stair direction and corners,
@@ -167,3 +167,9 @@ Enumerate vanilla block items and round-trip every state in enabled families.
 Keep registry coverage distinct from functional gameplay checks. Bind loom,
 stonecutter, cartography, grindstone and enchantment menus to the same
 projected owner reach. Guard powered gate and trapdoor shape changes.
+
+Offer use to the clicked block before applying the held tool. Keep cauldron
+interactions in storage. Support powder snow pickup and placement, lighting
+candles and campfires, axes, hoes, shovels, shears and direct bone meal on
+fertilizable blocks. A charged anchor used on an overworld ship detonates
+in both spaces with fire confined to storage. Never save a Shipyard spawn.

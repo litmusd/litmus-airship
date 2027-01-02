@@ -62,11 +62,16 @@ public final class DeckPalette {
     }
 
     public static boolean tool(net.minecraft.world.item.ItemStack stack) {
-        return stack.getItem() instanceof net.minecraft.world.item.MinecartItem || stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE) || stack.is(Items.BUCKET) || stack.is(Items.WATER_BUCKET) || stack.is(Items.LAVA_BUCKET);
+        return stack.getItem() instanceof net.minecraft.world.item.MinecartItem
+                || stack.getItem() instanceof net.minecraft.world.item.HoeItem
+                || stack.getItem() instanceof net.minecraft.world.item.AxeItem
+                || stack.getItem() instanceof net.minecraft.world.item.ShovelItem
+                || stack.is(Items.BONE_MEAL) || stack.is(Items.SHEARS) || stack.is(Items.POWDER_SNOW_BUCKET)
+                || stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE) || stack.is(Items.BUCKET) || stack.is(Items.WATER_BUCKET) || stack.is(Items.LAVA_BUCKET);
     }
 
     public static boolean usable(BlockState state) {
-        return state.is(Blocks.TNT) || state.is(Blocks.DRAGON_EGG) || state.getBlock() instanceof BeehiveBlock
+        return state.is(Blocks.RESPAWN_ANCHOR) || state.is(Blocks.TNT) || state.is(Blocks.DRAGON_EGG) || state.getBlock() instanceof BeehiveBlock
                 || state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
                 || state.getBlock() instanceof SignBlock
                 || state.is(Blocks.BEACON) || state.is(Blocks.SUSPICIOUS_SAND)
@@ -96,7 +101,7 @@ public final class DeckPalette {
                 || state.getBlock() instanceof LiquidBlock || state.getBlock() instanceof BaseFireBlock
                 || state.is(Blocks.BEDROCK) || state.is(Blocks.BARRIER) || state.is(Blocks.LIGHT)
                 || state.is(Blocks.STRUCTURE_BLOCK) || state.is(Blocks.STRUCTURE_VOID) || state.is(Blocks.JIGSAW)
-                || state.is(Blocks.SPAWNER) || state.is(Blocks.END_PORTAL_FRAME) || state.is(Blocks.RESPAWN_ANCHOR)
+                || state.is(Blocks.SPAWNER) || state.is(Blocks.END_PORTAL_FRAME)
                 || state.getBlock() instanceof CommandBlock) return false;
         if (state.getBlock() instanceof AbstractCauldronBlock || state.getBlock() instanceof CandleCakeBlock
                 || state.getBlock() instanceof FlowerPotBlock || state.is(Blocks.POWDER_SNOW)) return true;

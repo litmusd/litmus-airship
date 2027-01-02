@@ -17,6 +17,17 @@ final class ShipTools {
         var pos = ctx.hit().getBlockPos();
         var state = level.getBlockState(pos);
         if (stack.getItem() instanceof MinecartItem) return ShipRails.place(ctx,stack);
+        boolean ignition = stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE);
+        if (stack.getItem() instanceof HoeItem || stack.getItem() instanceof AxeItem
+                || stack.getItem() instanceof ShovelItem || stack.is(Items.SHEARS)
+                || stack.is(Items.BONE_MEAL) && state.getBlock() instanceof BonemealableBlock
+                || ignition && (CampfireBlock.canLight(state) || CandleBlock.canLight(state)
+                        || CandleCakeBlock.canLight(state))) {
+            var use = new net.minecraft.world.item.context.UseOnContext(level,player,
+                    InteractionHand.MAIN_HAND,stack,ctx.hit()) {};
+            return stack.getItem().useOn(use).consumesAction();
+        }
+        if (stack.is(Items.BONE_MEAL)) return false;
         if (stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE)) {
             if (state.is(Blocks.TNT)) return false;
             int i = ctx.target().adjacent();
@@ -36,13 +47,14 @@ final class ShipTools {
         }
         ItemStack result;
         if (stack.is(Items.BUCKET)) {
-            if (!(state.getBlock() instanceof BucketPickup pickup) || !state.getFluidState().isSource())
+            if (!(state.getBlock() instanceof BucketPickup pickup) || (!state.getFluidState().isSource() && !state.is(Blocks.POWDER_SNOW)))
                 throw new IllegalArgumentException("Aim at a ship fluid source");
             result = pickup.pickupBlock(level,pos,state);
             if (result.isEmpty()) throw new IllegalArgumentException("Cannot collect this fluid");
         } else {
+            boolean powder = stack.is(Items.POWDER_SNOW_BUCKET);
             var fluid = stack.is(Items.WATER_BUCKET) ? Fluids.WATER : Fluids.LAVA;
-            if (state.getBlock() instanceof LiquidBlockContainer container
+            if (!powder && state.getBlock() instanceof LiquidBlockContainer container
                     && container.canPlaceLiquid(level,pos,state,fluid)) {
                 if (!container.placeLiquid(level,pos,state,fluid.defaultFluidState()))
                     throw new IllegalArgumentException("Cannot fill this block");
@@ -56,7 +68,8 @@ final class ShipTools {
                 var dest = level.getBlockState(pos);
                 if (!player.level.mayInteract(player,at) || !(dest.isAir()
                         || dest.getBlock() instanceof LiquidBlock && !dest.getFluidState().isSource())
-                        || !level.setBlockAndUpdate(pos,fluid.defaultFluidState().createLegacyBlock()))
+                        || !level.setBlockAndUpdate(pos,powder ? Blocks.POWDER_SNOW.defaultBlockState()
+                                : fluid.defaultFluidState().createLegacyBlock()))
                     throw new IllegalArgumentException("Cannot pour here");
             }
             result = new ItemStack(Items.BUCKET);

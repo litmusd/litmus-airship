@@ -132,7 +132,7 @@ final class ShipEditor {
             var projected = pose.toWorld(new LocalPos(point.getX()+.5,point.getY()+.5,point.getZ()+.5));
             if (!world.mayInteract(player,BlockPos.containing(projected.x(),projected.y(),projected.z()))) return;
             try {
-                if (ShipTools.use(ctx,stack) || ctx.use(run)) {
+                if (ctx.use(run) || ShipTools.use(ctx,stack)) {
                     if (player.containerMenu!=player.inventoryMenu) {
                         shipMenu = player.containerMenu;
                         lid = DeckPalette.state(image.get(hit.index())).getBlock() instanceof net.minecraft.world.level.block.ChestBlock

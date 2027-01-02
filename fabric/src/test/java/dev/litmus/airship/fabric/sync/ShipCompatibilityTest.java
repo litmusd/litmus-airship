@@ -19,19 +19,19 @@ class ShipCompatibilityTest {
             if (!key.startsWith("minecraft:")) continue;
             boolean editable = DeckPalette.editable(block.defaultBlockState());
             lines.add((editable ? "enabled" : "blocked")+" "+block.getClass().getSimpleName()+" "+key);
-            if (Set.of("minecraft:beacon","minecraft:conduit","minecraft:red_banner","minecraft:skeleton_skull","minecraft:oak_sign","minecraft:oak_hanging_sign","minecraft:campfire","minecraft:lectern","minecraft:tripwire_hook","minecraft:blue_bed","minecraft:trapped_chest","minecraft:shulker_box","minecraft:red_shulker_box","minecraft:stonecutter","minecraft:loom","minecraft:grindstone","minecraft:cartography_table",
-                    "minecraft:enchanting_table","minecraft:oak_trapdoor","minecraft:oak_fence_gate",
-                    "minecraft:glass_pane","minecraft:iron_bars","minecraft:cobblestone_wall",
-                    "minecraft:red_carpet","minecraft:diamond_ore","minecraft:wheat_seeds").contains(key))
-                assertTrue(editable,key);
-            if (Set.of("minecraft:command_block","minecraft:structure_block","minecraft:spawner",
-                    "minecraft:bedrock","minecraft:end_portal_frame").contains(key)) assertFalse(editable,key);
+            boolean excluded = Set.of("barrier","bedrock","light","command_block","chain_command_block",
+                    "repeating_command_block","end_portal_frame","jigsaw","spawner","structure_block",
+                    "structure_void").contains(key.substring("minecraft:".length()));
+            assertEquals(!excluded,editable,key);
             if (editable) for (var state : block.getStateDefinition().getPossibleStates()) {
                 assertTrue(DeckPalette.capturable(state),state.toString());
                 assertSame(state,DeckPalette.state(DeckPalette.index(state)));
             }
         }
-        assertTrue(lines.size()>500);
+        assertEquals(863,lines.size());
+        for (var item : List.of(net.minecraft.world.item.Items.POWDER_SNOW_BUCKET,
+                net.minecraft.world.item.Items.IRON_HOE,net.minecraft.world.item.Items.BONE_MEAL))
+            assertTrue(DeckPalette.tool(item.getDefaultInstance()));
         Files.createDirectories(Path.of("build/reports"));
         Files.write(Path.of("build/reports/ship-blocks.txt"),lines);
     }
