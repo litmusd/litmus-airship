@@ -94,6 +94,27 @@ record ShipInteractionContext(ServerPlayer player, LevelChunk chunk, ShipPose po
             return true;
         }
         var previous = player.containerMenu;
+        if (state.is(Blocks.DRAGON_EGG)) {
+            var level = chunk.getLevel();
+            for (int attempt=0;attempt<1000;attempt++) {
+                int i = level.random.nextInt(ShipImage.SIZE);
+                var p = SyncDeckFixture.position(chunk,i);
+                if (!level.isEmptyBlock(p)) continue;
+                var q = ShipTarget.local(i);
+                var at = pose.toWorld(new LocalPos(q.getX()+.5,q.getY()+.5,q.getZ()+.5));
+                if (!player.level.mayInteract(player,BlockPos.containing(at.x(),at.y(),at.z()))) continue;
+                if (!level.setBlockAndUpdate(p,state)) continue;
+                level.removeBlock(hit.getBlockPos(),false);
+                return true;
+            }
+            throw new IllegalArgumentException("No safe destination for the dragon egg");
+        }
+        if (state.is(Blocks.SUSPICIOUS_SAND) && player.getMainHandItem().is(net.minecraft.world.item.Items.BRUSH)
+                && chunk.getBlockEntity(hit.getBlockPos()) instanceof net.minecraft.world.level.block.entity.SuspiciousSandBlockEntity sand) {
+            if (sand.brush(chunk.getLevel().getGameTime(),player,hit.getDirection()))
+                player.getMainHandItem().hurtAndBreak(1,player,p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+            return true;
+        }
         if (state.is(Blocks.LECTERN) && player.getMainHandItem().is(net.minecraft.tags.ItemTags.LECTERN_BOOKS)
                 && LecternBlock.tryPlaceBook(player,chunk.getLevel(),hit.getBlockPos(),state,player.getMainHandItem()))
             return true;

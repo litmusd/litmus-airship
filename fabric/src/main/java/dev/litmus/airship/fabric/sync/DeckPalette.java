@@ -66,7 +66,8 @@ public final class DeckPalette {
     }
 
     public static boolean usable(BlockState state) {
-        return state.is(Blocks.TNT) || state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
+        return state.is(Blocks.TNT) || state.is(Blocks.DRAGON_EGG) || state.getBlock() instanceof BeehiveBlock
+                || state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
                 || state.getBlock() instanceof SignBlock
                 || state.is(Blocks.BEACON) || state.is(Blocks.SUSPICIOUS_SAND)
                 || state.is(Blocks.LECTERN) || state.is(Blocks.CHISELED_BOOKSHELF) || state.is(Blocks.JUKEBOX)
@@ -88,55 +89,19 @@ public final class DeckPalette {
                 || state.getBlock() instanceof ChestBlock;
     }
 
+    // The enclosing palette already limits eligibility to the pinned vanilla registry.
+    // Keep simulated technical states separate from item-backed building states.
     private static boolean buildingState(BlockState state) {
-        var block = state.getBlock();
-        if (block instanceof BaseRailBlock || state.is(Blocks.PISTON) || state.is(Blocks.STICKY_PISTON) || state.is(Blocks.SLIME_BLOCK)
-                || state.is(Blocks.HONEY_BLOCK) || usable(state) || block instanceof BasePressurePlateBlock
-                || state.is(Blocks.REDSTONE_BLOCK) || state.is(Blocks.REDSTONE_LAMP) || state.is(Blocks.OBSERVER)
-                || state.is(Blocks.REDSTONE_TORCH) || state.is(Blocks.REDSTONE_WALL_TORCH)) return true;
-        if (state.is(Blocks.TRIPWIRE) || state.is(Blocks.TRIPWIRE_HOOK) || state.is(Blocks.SPONGE)
-                || state.is(Blocks.TURTLE_EGG) || state.is(Blocks.FROGSPAWN) || state.is(Blocks.POWDER_SNOW)) return true;
-        if (block instanceof AbstractBannerBlock || block instanceof AbstractSkullBlock) return true;
-        if (state.is(Blocks.CONDUIT) || state.is(Blocks.SCULK_SENSOR) || state.is(Blocks.SCULK_SHRIEKER)
-                || state.is(Blocks.SCULK_CATALYST) || block instanceof InfestedBlock) return true;
-        if (block instanceof BedBlock || block instanceof TallGrassBlock) return true;
-        if (state.hasBlockEntity() || block.asItem()==Items.AIR
-                || state.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
-                        net.minecraft.core.BlockPos.ZERO)<0) return false;
-        if (block instanceof DoublePlantBlock || block instanceof StemBlock
-                || block instanceof SaplingBlock || block instanceof MushroomBlock || block instanceof FungusBlock
-                || block instanceof VineBlock || block instanceof GrowingPlantBlock || block instanceof BambooStalkBlock
-                || block instanceof ChorusPlantBlock || block instanceof ChorusFlowerBlock || block instanceof PinkPetalsBlock
-                || block instanceof GlowLichenBlock || block instanceof SeagrassBlock || block instanceof SporeBlossomBlock
-                || block instanceof BigDripleafBlock || block instanceof ScaffoldingBlock || block instanceof SculkVeinBlock
-                || block instanceof PointedDripstoneBlock || block instanceof CarvedPumpkinBlock) return true;
-        if (block instanceof SandBlock || block instanceof GravelBlock || block instanceof ConcretePowderBlock) return true;
-        if (block instanceof IronBarsBlock || block instanceof WallBlock || block instanceof CarpetBlock
-                || block instanceof GlazedTerracottaBlock || block instanceof DropExperienceBlock
-                || block instanceof WeatheringCopperFullBlock || block instanceof LeavesBlock
-                || block instanceof AmethystBlock || block instanceof AmethystClusterBlock
-                || block instanceof CropBlock || block instanceof FlowerBlock || block instanceof RootsBlock
-                || block instanceof HugeMushroomBlock || block instanceof RedStoneOreBlock
-                || block instanceof BaseCoralPlantBlock || block instanceof BaseCoralFanBlock
-                || block instanceof CoralBlock || block instanceof IceBlock || block instanceof HalfTransparentBlock
-                || block instanceof SnowyDirtBlock || block instanceof PumpkinBlock || block instanceof NyliumBlock
-                || block instanceof AzaleaBlock || block instanceof CoralPlantBlock) return true;
-        if (state.is(Blocks.LADDER) || state.is(Blocks.CRYING_OBSIDIAN) || state.is(Blocks.NETHERRACK)
-                || state.is(Blocks.WET_SPONGE) || state.is(Blocks.MELON) || state.is(Blocks.MOSS_BLOCK)
-                || state.is(Blocks.SOUL_SAND) || state.is(Blocks.MUD) || state.is(Blocks.MANGROVE_ROOTS)
-                || state.is(Blocks.ROOTED_DIRT) || state.is(Blocks.FLETCHING_TABLE) || state.is(Blocks.END_ROD)
-                || state.is(Blocks.LIGHTNING_ROD) || state.is(Blocks.TARGET) || state.is(Blocks.SCULK)
-                || state.is(Blocks.SNOW) || state.is(Blocks.FARMLAND) || state.is(Blocks.DIRT_PATH)
-                || state.is(Blocks.NETHER_WART) || state.is(Blocks.COCOA) || state.is(Blocks.DEAD_BUSH)
-                || state.is(Blocks.SUGAR_CANE) || state.is(Blocks.SPORE_BLOSSOM) || state.is(Blocks.HANGING_ROOTS)
-                || state.is(Blocks.NETHER_SPROUTS) || state.is(Blocks.LILY_PAD) || state.is(Blocks.SEA_PICKLE)
-                || state.is(Blocks.CACTUS) || state.is(Blocks.MAGMA_BLOCK) || state.is(Blocks.COBWEB)) return true;
-        if (block.getClass()==Block.class)
-            return state.getProperties().isEmpty() && supportsPlayer(state);
-        return block instanceof RotatedPillarBlock || block instanceof AbstractGlassBlock
-                || block instanceof StairBlock || block instanceof SlabBlock || block instanceof FenceBlock
-                || block instanceof LanternBlock || block.getClass()==TorchBlock.class
-                || block.getClass()==WallTorchBlock.class;
+        if (state.isAir() || state.is(Blocks.PISTON_HEAD) || state.is(Blocks.MOVING_PISTON)
+                || state.getBlock() instanceof LiquidBlock || state.getBlock() instanceof BaseFireBlock
+                || state.is(Blocks.BEDROCK) || state.is(Blocks.BARRIER) || state.is(Blocks.LIGHT)
+                || state.is(Blocks.STRUCTURE_BLOCK) || state.is(Blocks.STRUCTURE_VOID) || state.is(Blocks.JIGSAW)
+                || state.is(Blocks.SPAWNER) || state.is(Blocks.END_PORTAL_FRAME) || state.is(Blocks.RESPAWN_ANCHOR)
+                || state.getBlock() instanceof CommandBlock) return false;
+        if (state.getBlock() instanceof AbstractCauldronBlock || state.getBlock() instanceof CandleCakeBlock
+                || state.getBlock() instanceof FlowerPotBlock || state.is(Blocks.POWDER_SNOW)) return true;
+        return state.getBlock().asItem()!=Items.AIR && state.getDestroySpeed(
+                net.minecraft.world.level.EmptyBlockGetter.INSTANCE,net.minecraft.core.BlockPos.ZERO)>=0;
     }
 
     public static boolean capturable(BlockState state) {

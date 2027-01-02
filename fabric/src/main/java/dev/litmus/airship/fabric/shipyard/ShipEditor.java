@@ -220,6 +220,13 @@ final class ShipEditor {
             }
             if (entity instanceof RandomizableContainerBlockEntity loot) loot.unpackLootTable(player);
             saved = entity.saveWithoutMetadata();
+            if (entity instanceof BeehiveBlockEntity hive && hive.getOccupantCount()>0) {
+                packed = new ItemStack(old.getBlock());
+                var bees = new net.minecraft.nbt.CompoundTag();
+                bees.put("Bees",hive.writeBees());
+                BlockItem.setBlockEntityData(packed,BlockEntityType.BEEHIVE,bees);
+                hive.load(new net.minecraft.nbt.CompoundTag());
+            }
             if (entity instanceof BannerBlockEntity banner) packed = banner.getItem();
             if (entity instanceof SkullBlockEntity skull && skull.getOwnerProfile()!=null) {
                 packed = new ItemStack(Items.PLAYER_HEAD);
@@ -261,6 +268,15 @@ final class ShipEditor {
         }
         // Notify only after all dependent cells are in their final positions.
         var level = chunk.getLevel();
+        if (request.place() && chunk.getBlockEntity(storage) instanceof BeehiveBlockEntity hive) {
+            var tag = BlockItem.getBlockEntityData(stack);
+            if (tag!=null) {
+                var bees = new net.minecraft.nbt.CompoundTag();
+                bees.put("Bees",tag.getList("Bees",10).copy());
+                hive.load(bees);
+                hive.setChanged();
+            }
+        }
         if (request.place() && chunk.getBlockEntity(storage) instanceof BannerBlockEntity banner) {
             banner.fromItem(stack);
             banner.setChanged();
@@ -287,7 +303,7 @@ final class ShipEditor {
             furnace.getRecipesToAwardAndPopExperience(world,new Vec3(center.x(),center.y(),center.z()));
         if (packed.isEmpty()) {
             for (var item : contents) spawn(world,center,item);
-        } else if (!player.isCreative() || !contents.isEmpty()) spawn(world,center,packed);
+        } else if (!player.isCreative() || !contents.isEmpty() || old.getBlock() instanceof net.minecraft.world.level.block.BeehiveBlock) spawn(world,center,packed);
         for (int i : plan.changed()) {
             if (i==index || candidate.get(i)!=ShipImage.AIR) continue;
             var removed = DeckPalette.state(image.get(i));
@@ -314,6 +330,10 @@ final class ShipEditor {
                 var tool = stack.copy();
                 boolean harvest = player.hasCorrectToolForDrops(old);
                 stack.mineBlock(world,old,at,player);
+                if (harvest && (old.getBlock() instanceof net.minecraft.world.level.block.InfestedBlock
+                        || old.getBlock() instanceof net.minecraft.world.level.block.DropExperienceBlock
+                        || old.getBlock() instanceof net.minecraft.world.level.block.RedStoneOreBlock))
+                    old.spawnAfterBreak(world,at,tool,true);
                 if (harvest && packed.isEmpty()) drop(world,player,center,old.getBlock() instanceof DoorBlock
                         ? old.setValue(DoorBlock.HALF,DoubleBlockHalf.LOWER) : old,tool);
                 player.causeFoodExhaustion(.005f);

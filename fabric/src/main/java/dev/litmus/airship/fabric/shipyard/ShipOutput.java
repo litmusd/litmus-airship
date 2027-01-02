@@ -43,7 +43,8 @@ public final class ShipOutput {
         if (level.dimension()!=ShipyardLevel.KEY) return;
         var output = ShipyardProbe.of(level).output;
         if (!output.capturing) {
-            if (entity instanceof net.minecraft.world.entity.item.PrimedTnt || entity instanceof ItemEntity) {
+            if (entity instanceof net.minecraft.world.entity.item.PrimedTnt || entity instanceof ItemEntity
+                    || entity instanceof net.minecraft.world.entity.animal.Bee || entity instanceof net.minecraft.world.entity.monster.Silverfish) {
                 var run = ShipAutomation.run(level);
                 if (run!=null && ShipAutomation.index(entity.blockPosition())>=0)
                     ci.setReturnValue(project(level,entity,run));
@@ -84,6 +85,7 @@ public final class ShipOutput {
     }
 
     private static boolean project(ServerLevel level, Entity entity, SyncRun<net.minecraft.server.level.ServerPlayer> run) {
+        if (entity instanceof ItemEntity item && item.getItem().isEmpty()) return false;
         var pose = ShipAutomation.pose(run);
         var local = new LocalPos(entity.getX()-8,entity.getY()-128,entity.getZ()-8);
         var point = pose.toWorld(local);

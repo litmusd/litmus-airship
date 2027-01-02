@@ -24,6 +24,8 @@ class ShipCompatibilityTest {
                     "minecraft:glass_pane","minecraft:iron_bars","minecraft:cobblestone_wall",
                     "minecraft:red_carpet","minecraft:diamond_ore","minecraft:wheat_seeds").contains(key))
                 assertTrue(editable,key);
+            if (Set.of("minecraft:command_block","minecraft:structure_block","minecraft:spawner",
+                    "minecraft:bedrock","minecraft:end_portal_frame").contains(key)) assertFalse(editable,key);
             if (editable) for (var state : block.getStateDefinition().getPossibleStates()) {
                 assertTrue(DeckPalette.capturable(state),state.toString());
                 assertSame(state,DeckPalette.state(DeckPalette.index(state)));
