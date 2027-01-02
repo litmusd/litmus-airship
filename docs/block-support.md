@@ -149,12 +149,71 @@ session and rejection of a duplicate reply, beacon Speed, cauldron filling,
 candle lighting, powder snow pickup and both blast types. Graphical checks,
 range expiry and every placement orientation remain manual.
 
+## Creatures and monster spawners (0B-18)
+
+Use the setup above. Keep the floor intact and use a separate pen for
+each test. Mobs stay in the overworld with normal AI and inventory.
+Natural spawning in the Shipyard stays disabled. This does not change
+normal overworld spawning.
+
+1. In survival, use a cow egg on the deck. Check that one egg is consumed.
+   Try another at an occupied point. Fence a pair of cows in and feed
+   wheat. Try bones on a wolf. Turn with `/litmus_airship sync yaw 90`
+   and translate with `/litmus_airship sync shift 2`. Check heading,
+   pen collisions and drops. Repeat with fish in a water tank.
+2. Place a five-block-wide, three-block-high wall with room around both
+   ends. In normal difficulty at midnight, put a zombie on the other side.
+   Check it walks around the wall before attacking. Use creative to recover.
+3. As a creative operator run `/give @s minecraft:spawner`. Place the
+   cage on deck, then use a zombie egg on it. Check the miniature rotates
+   nearby and stops beyond the activation radius. Test at noon, midnight,
+   in Peaceful and with spawn space filled. Verify no mob appears in
+   storage with the console command
+   `execute in litmus_airship:shipyard unless entity @e[type=zombie,distance=0..]`.
+   The distance filter confines the selector to that dimension.
+4. Switch to survival and try placing another cage. Expect refusal. Mine
+   the original with a pickaxe and check for XP. Keep the ship stationary
+   and stop nearby fluid edits during the test. Geometry revisions can
+   invalidate a mining request.
+5. At `/time set 3000` place two adult unemployed villagers near one
+   lectern. Expect one librarian. Add a composter for the second villager.
+   Turn the ship and remove the lectern before trading. Check the librarian
+   loses the job. In a separate test exhaust a trade and check restocking
+   during work hours.
+
+### Dedicated server results
+
+Loopback tests verified survival egg consumption, two cows breeding, a
+zombie detour and attack, a hovering bee pushed by the hull, and a cow
+and cod following a two-block shift and 90° turn. The cow's yaw reached
+90°. One lectern produced one librarian. A composter produced a farmer.
+Both kept their jobs through 45° and the untraded librarian lost the
+profession on removal.
+
+A creative operator configured a cage after survival placement was
+rejected. The delay paused at range. A one-mob cap held, and blocked
+space, Peaceful and daylight prevented zombie spawning. A rotated ship
+spawned a zombie during a shift. The protocol client received active,
+inactive and removed previews. Mining a cage raised the tester from
+level zero to two in one trial.
+
+### Limits
+
+Local navigation currently handles same-layer ground pursuit and job
+sites. Vanilla controls other goals. Multi-deck paths, specialized attacks,
+custom spawn tables, taming, actual trade replenishment and graphical
+preview quality need separate checks. Preview speed is illustrative.
+The daylight check combines projected world light and a vertical roof
+test. Ship blocks do not rewrite overworld lighting or sunlight damage.
+Placing and reconfiguring a cage requires creative operator privileges.
+Egg and cage item tags cannot inject custom entities or spawn tables.
+
 ## Coverage limits
 
 The Fabric test writes `fabric/build/reports/ship-blocks.txt`. It checks
-852 of 863 vanilla block items for palette eligibility and round trips all
-their states. The 11 excluded items are bedrock, barrier, light, three
-command blocks, end portal frame, jigsaw, spawner, structure block and
+853 of 863 vanilla block items for palette eligibility and round trips all
+their states. The 10 excluded items are bedrock, barrier, light, three
+command blocks, end portal frame, jigsaw, structure block and
 structure void. This audit does not exercise every item placement, use,
 drop, renderer or interaction with mobs.
 
