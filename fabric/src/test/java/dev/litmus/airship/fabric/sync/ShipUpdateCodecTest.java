@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 
 class ShipUpdateCodecTest {
     @Test void requiredFamilies() {
+        for (var rail : List.of(Blocks.RAIL,Blocks.POWERED_RAIL,Blocks.DETECTOR_RAIL,Blocks.ACTIVATOR_RAIL))
+            for (var state : rail.getStateDefinition().getPossibleStates()) assertTrue(DeckPalette.editable(state));
         assertTrue(DeckPalette.editable(Blocks.TNT.defaultBlockState()));
         assertTrue(DeckPalette.capturable(Blocks.FIRE.defaultBlockState()));
         for (var liquid : List.of(Blocks.WATER,Blocks.LAVA))
@@ -24,7 +26,7 @@ class ShipUpdateCodecTest {
                 Blocks.REDSTONE_BLOCK,Blocks.REDSTONE_WIRE,Blocks.REDSTONE_TORCH,Blocks.REDSTONE_WALL_TORCH,
                 Blocks.REPEATER,Blocks.COMPARATOR,Blocks.OBSERVER,Blocks.STONE_BUTTON,Blocks.OAK_BUTTON))
             assertTrue(DeckPalette.editable(block.defaultBlockState()),block.toString());
-        for (var block : List.of(Blocks.WATER,Blocks.SAND,Blocks.POWERED_RAIL,
+        for (var block : List.of(Blocks.WATER,Blocks.SAND,Blocks.COMMAND_BLOCK,
                 Blocks.MOVING_PISTON,Blocks.BEDROCK,Blocks.NETHER_PORTAL))
             assertFalse(DeckPalette.editable(block.defaultBlockState()),block.toString());
         assertTrue(DeckPalette.capturable(Blocks.CHEST.defaultBlockState().setValue(

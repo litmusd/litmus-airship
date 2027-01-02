@@ -16,6 +16,7 @@ final class ShipTools {
         var level = ctx.chunk().getLevel();
         var pos = ctx.hit().getBlockPos();
         var state = level.getBlockState(pos);
+        if (stack.getItem() instanceof MinecartItem) return ShipRails.place(ctx,stack);
         if (stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE)) {
             if (state.is(Blocks.TNT)) return false;
             int i = ctx.target().adjacent();

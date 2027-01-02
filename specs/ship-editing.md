@@ -153,3 +153,10 @@ blast. Apply a second structural explosion at the inverse-transformed
 detonation point, clipping its destruction list to the fixture. Project
 chain reactions and drops. Limit fire placement to storage and ignite
 overlapping overworld entities. Reject fluid solidification into obstacles.
+
+### Rails
+
+Keep cart identity and riders in the overworld. Evaluate the local track
+with a detached vanilla cart. Transform its result at the next ship pose.
+Query projected carts for detector rails and apply activator effects to
+the real cart. Add ship surface velocity once on rail exit.

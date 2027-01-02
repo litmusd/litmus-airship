@@ -62,7 +62,7 @@ public final class DeckPalette {
     }
 
     public static boolean tool(net.minecraft.world.item.ItemStack stack) {
-        return stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE) || stack.is(Items.BUCKET) || stack.is(Items.WATER_BUCKET) || stack.is(Items.LAVA_BUCKET);
+        return stack.getItem() instanceof net.minecraft.world.item.MinecartItem || stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE) || stack.is(Items.BUCKET) || stack.is(Items.WATER_BUCKET) || stack.is(Items.LAVA_BUCKET);
     }
 
     public static boolean usable(BlockState state) {
@@ -77,7 +77,7 @@ public final class DeckPalette {
 
     private static boolean buildingState(BlockState state) {
         var block = state.getBlock();
-        if (state.is(Blocks.PISTON) || state.is(Blocks.STICKY_PISTON) || state.is(Blocks.SLIME_BLOCK)
+        if (block instanceof BaseRailBlock || state.is(Blocks.PISTON) || state.is(Blocks.STICKY_PISTON) || state.is(Blocks.SLIME_BLOCK)
                 || state.is(Blocks.HONEY_BLOCK) || usable(state) || block instanceof BasePressurePlateBlock
                 || state.is(Blocks.REDSTONE_BLOCK) || state.is(Blocks.REDSTONE_LAMP) || state.is(Blocks.OBSERVER)
                 || state.is(Blocks.REDSTONE_TORCH) || state.is(Blocks.REDSTONE_WALL_TORCH)) return true;
