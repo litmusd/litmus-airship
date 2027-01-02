@@ -83,3 +83,16 @@ unsigned short local index, 0 closed or 1 open) on first open and last close.
 Send current open lids after a bootstrap. Animate the detached model without
 rebuilding geometry, sharing inventory contents or relying on Shipyard
 player proximity.
+
+### Phase 0B-10 workstation adapters
+
+Use the same menu binding for barrels, all three furnace variants, brewing
+stands, hoppers and smithing tables. Vanilla menu slots and data fields
+synchronize private inventory and progress. Public state changes (lit, open,
+bottles and enabled) travel in geometry updates. Never broadcast raw block
+entity NBT. Reuse Shipyard tickers for smelting, brewing and container
+transfers. Hopper pickup of projected entities requires a separate adapter.
+
+Save a container before mining it. Drain its slots before vanilla removal
+and settle pending furnace experience at the projected center after commit.
+On write failure restore saved inventory and processing state.

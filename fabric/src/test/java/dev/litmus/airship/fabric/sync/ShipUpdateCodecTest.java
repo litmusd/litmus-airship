@@ -15,7 +15,7 @@ class ShipUpdateCodecTest {
                 Blocks.RED_STAINED_GLASS,Blocks.STONE_SLAB,Blocks.OAK_STAIRS,Blocks.OAK_FENCE,
                 Blocks.TORCH,Blocks.WALL_TORCH,Blocks.LANTERN,Blocks.SOUL_LANTERN))
             assertTrue(DeckPalette.editable(block.defaultBlockState()),block.toString());
-        for (var block : List.of(Blocks.WATER,Blocks.SAND,Blocks.FURNACE,
+        for (var block : List.of(Blocks.WATER,Blocks.SAND,Blocks.DISPENSER,
                 Blocks.PISTON,Blocks.BEDROCK,Blocks.REDSTONE_TORCH))
             assertFalse(DeckPalette.editable(block.defaultBlockState()),block.toString());
         assertFalse(DeckPalette.capturable(Blocks.CHEST.defaultBlockState().setValue(

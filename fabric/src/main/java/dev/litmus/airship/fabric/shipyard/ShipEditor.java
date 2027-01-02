@@ -14,6 +14,10 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.*;
+import net.minecraft.world.Container;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
@@ -131,7 +135,7 @@ final class ShipEditor {
                 if (ctx.use(run)) {
                     if (player.containerMenu!=player.inventoryMenu) {
                         shipMenu = player.containerMenu;
-                        lid = shipMenu instanceof net.minecraft.world.inventory.ChestMenu
+                        lid = DeckPalette.state(image.get(hit.index())).is(Blocks.CHEST)
                                 ? new LidUpdate(request.ship(),hit.index(),true) : null;
                     }
                     cancel(yard.sync);
@@ -206,16 +210,24 @@ final class ShipEditor {
         var storage = SyncDeckFixture.position(chunk,index);
         var contents = new java.util.ArrayList<ItemStack>();
         net.minecraft.nbt.CompoundTag saved = null;
+        AbstractFurnaceBlockEntity furnace = null;
         if (old.hasBlockEntity()) {
-            if (!(chunk.getBlockEntity(storage) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) {
+            var entity = chunk.getBlockEntity(storage);
+            if (!(entity instanceof Container container)) {
                 hint(player,"Ship container is unavailable");
                 return;
             }
-            chest.unpackLootTable(player);
-            saved = chest.saveWithoutMetadata();
-            for (int slot=0;slot<chest.getContainerSize();slot++) {
-                var item = chest.removeItemNoUpdate(slot);
+            if (entity instanceof RandomizableContainerBlockEntity loot) loot.unpackLootTable(player);
+            saved = entity.saveWithoutMetadata();
+            for (int slot=0;slot<container.getContainerSize();slot++) {
+                var item = container.removeItemNoUpdate(slot);
                 if (!item.isEmpty()) contents.add(item);
+            }
+            if (entity instanceof AbstractFurnaceBlockEntity smelter) {
+                // Vanilla onRemove pays XP into its own level. Let it see an empty
+                // furnace and settle the original only after the entire edit commits.
+                furnace = smelter;
+                chunk.setBlockEntity(((EntityBlock)old.getBlock()).newBlockEntity(storage,old));
             }
         }
         int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -235,6 +247,8 @@ final class ShipEditor {
             hint(player,"Ship edit failed");
             return;
         }
+        if (furnace!=null)
+            furnace.getRecipesToAwardAndPopExperience(world,new Vec3(center.x(),center.y(),center.z()));
         for (var item : contents) spawn(world,center,item);
         for (int i : plan.changed()) {
             if (i==index || candidate.get(i)!=ShipImage.AIR) continue;

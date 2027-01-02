@@ -174,7 +174,7 @@ still allows three layers above its floor within a 16 × 4 × 16 volume.
    halves, climb stairs and check corners and fence connections after a turn.
    In a floor opening, place a bottom slab against the lower half of a side.
    Land half a block below deck level and step back up.
-4. Try sand and a furnace. Expect a reason on the action bar and
+4. Try sand and a dispenser. Expect a reason on the action bar and
    unchanged inventory. Try a torch under a ceiling and on a bottom slab.
    Both should be rejected. Fluids and block entities remain unsupported.
 

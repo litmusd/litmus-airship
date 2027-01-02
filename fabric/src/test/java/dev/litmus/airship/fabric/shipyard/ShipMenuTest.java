@@ -22,4 +22,19 @@ class ShipMenuTest {
         assertTrue(usable(Blocks.CRAFTING_TABLE.defaultBlockState()));
         assertTrue(editable(Blocks.CRAFTING_TABLE.defaultBlockState()));
     }
+
+    @Test void inventoryAdaptersCoverEveryRuntimeState() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        for (var block : java.util.List.of(Blocks.BARREL,Blocks.FURNACE,Blocks.BLAST_FURNACE,
+                Blocks.SMOKER,Blocks.BREWING_STAND,Blocks.HOPPER,Blocks.SMITHING_TABLE)) {
+            for (var state : block.getStateDefinition().getPossibleStates()) {
+                assertTrue(usable(state),state.toString());
+                assertTrue(editable(state));
+                assertTrue(capturable(state));
+                assertSame(state,state(index(state)));
+            }
+        }
+        assertFalse(usable(Blocks.DISPENSER.defaultBlockState()));
+    }
 }
