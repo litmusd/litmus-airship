@@ -131,3 +131,11 @@ states stop propagation. If either sample array changes, invalidate the four
 deck sections together. Otherwise retain normal edit invalidation. Pose updates
 do no lighting work. These samples affect only ship meshes. Nearby terrain and
 entities retain overworld lighting.
+
+### Sign text
+
+Use the optional text_v1 channel with a ship UUID, unsigned short local
+cell, one edit flag and four UTF-8 lines up to 96 UTF-16 code units each.
+Reject malformed, trailing and out-of-range input. Transmit plain text
+only. Server requests open a local editor. Accept one filtered reply per
+verified interaction while the same sign and ship remain in reach.

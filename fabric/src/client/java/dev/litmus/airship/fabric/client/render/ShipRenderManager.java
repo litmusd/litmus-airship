@@ -27,6 +27,9 @@ final class ShipRenderManager implements AutoCloseable {
     private final ShipLocalBlockView view;
     private final Map<Section,Map<BlockPos,ShipChest>> chests = new HashMap<>();
     private final Map<Section,List<net.minecraft.world.level.block.entity.BlockEntity>> models = new HashMap<>();
+    private final Map<BlockPos,List<String>> signs = new HashMap<>();
+
+    void text(BlockPos pos,List<String> lines) { signs.put(pos,lines); }
     private final Set<BlockPos> open = new HashSet<>();
 
     void lid(BlockPos pos, boolean raised) {
@@ -177,6 +180,12 @@ final class ShipRenderManager implements AutoCloseable {
         var stack = ctx.matrixStack();
         for (var section : models.values()) for (var model : section) {
             var pos = model.getBlockPos();
+            if (model instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign) {
+                var lines = signs.get(pos);
+                if (lines!=null) for (int i=0;i<4;i++)
+                    if (!sign.getMessage(i,false).getString().equals(lines.get(i)))
+                        sign.setMessage(i,net.minecraft.network.chat.Component.literal(lines.get(i)));
+            }
             var renderer = dispatcher.getRenderer(model);
             if (renderer==null) continue;
             stack.pushPose();

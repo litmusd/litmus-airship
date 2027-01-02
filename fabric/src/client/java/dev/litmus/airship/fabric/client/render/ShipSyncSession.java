@@ -105,6 +105,15 @@ public final class ShipSyncSession {
     }
 
     public void register() {
+        ClientPlayNetworking.registerGlobalReceiver(ShipText.CHANNEL,(client,handler,buffer,sender) -> {
+            var text = ShipText.read(buffer);
+            if (text==null) return;
+            client.execute(() -> {
+                if (handler!=client.getConnection() || !text.ship().equals(activeId())) return;
+                if (text.edit()) client.setScreen(new ShipSignScreen(text));
+                else manager.text(ShipTarget.local(text.index()),text.lines());
+            });
+        });
         ClientPlayNetworking.registerGlobalReceiver(LidUpdate.CHANNEL,(client,handler,buffer,sender) -> {
             var lid = LidUpdate.read(buffer);
             if (lid==null) return;
