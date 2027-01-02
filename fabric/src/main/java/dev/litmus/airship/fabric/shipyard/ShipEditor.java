@@ -132,7 +132,7 @@ final class ShipEditor {
             var projected = pose.toWorld(new LocalPos(point.getX()+.5,point.getY()+.5,point.getZ()+.5));
             if (!world.mayInteract(player,BlockPos.containing(projected.x(),projected.y(),projected.z()))) return;
             try {
-                if (ctx.use(run) || ShipTools.use(ctx,stack)) {
+                if (ctx.use(run) || ShipSpawner.egg(ctx,stack) || ShipTools.use(ctx,stack)) {
                     if (player.containerMenu!=player.inventoryMenu) {
                         shipMenu = player.containerMenu;
                         lid = DeckPalette.state(image.get(hit.index())).getBlock() instanceof net.minecraft.world.level.block.ChestBlock
@@ -143,6 +143,8 @@ final class ShipEditor {
                     return;
                 }
                 if (stack.isEmpty()) return;
+                if (stack.is(Items.SPAWNER) && !player.canUseGameMasterBlocks())
+                    throw new IllegalArgumentException("Spawner placement requires a creative operator");
                 int material = material(stack);
                 if (material<0) {
                     hint(player,"Unsupported ship material: "+stack.getHoverName().getString());
@@ -330,7 +332,7 @@ final class ShipEditor {
                 var tool = stack.copy();
                 boolean harvest = player.hasCorrectToolForDrops(old);
                 stack.mineBlock(world,old,at,player);
-                if (harvest && (old.getBlock() instanceof net.minecraft.world.level.block.InfestedBlock
+                if (harvest && (old.is(Blocks.SPAWNER) || old.getBlock() instanceof net.minecraft.world.level.block.InfestedBlock
                         || old.getBlock() instanceof net.minecraft.world.level.block.DropExperienceBlock
                         || old.getBlock() instanceof net.minecraft.world.level.block.RedStoneOreBlock))
                     old.spawnAfterBreak(world,at,tool,true);

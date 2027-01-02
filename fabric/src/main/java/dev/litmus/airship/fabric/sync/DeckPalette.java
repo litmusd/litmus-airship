@@ -62,7 +62,8 @@ public final class DeckPalette {
     }
 
     public static boolean tool(net.minecraft.world.item.ItemStack stack) {
-        return stack.getItem() instanceof net.minecraft.world.item.MinecartItem
+        return stack.getItem() instanceof net.minecraft.world.item.SpawnEggItem
+                || stack.getItem() instanceof net.minecraft.world.item.MinecartItem
                 || stack.getItem() instanceof net.minecraft.world.item.HoeItem
                 || stack.getItem() instanceof net.minecraft.world.item.AxeItem
                 || stack.getItem() instanceof net.minecraft.world.item.ShovelItem
@@ -101,7 +102,7 @@ public final class DeckPalette {
                 || state.getBlock() instanceof LiquidBlock || state.getBlock() instanceof BaseFireBlock
                 || state.is(Blocks.BEDROCK) || state.is(Blocks.BARRIER) || state.is(Blocks.LIGHT)
                 || state.is(Blocks.STRUCTURE_BLOCK) || state.is(Blocks.STRUCTURE_VOID) || state.is(Blocks.JIGSAW)
-                || state.is(Blocks.SPAWNER) || state.is(Blocks.END_PORTAL_FRAME)
+                || state.is(Blocks.END_PORTAL_FRAME)
                 || state.getBlock() instanceof CommandBlock) return false;
         if (state.getBlock() instanceof AbstractCauldronBlock || state.getBlock() instanceof CandleCakeBlock
                 || state.getBlock() instanceof FlowerPotBlock || state.is(Blocks.POWDER_SNOW)) return true;

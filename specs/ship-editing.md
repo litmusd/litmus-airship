@@ -182,3 +182,13 @@ interactions in storage. Support powder snow pickup and placement, lighting
 candles and campfires, axes, hoes, shovels, shears and direct bone meal on
 fertilizable blocks. A charged anchor used on an overworld ship detonates
 in both spaces with fire confined to storage. Never save a Shipyard spawn.
+
+### Creatures and spawners
+
+Handle vanilla spawn eggs at the verified adjacent cell. Validate local
+clearance and loaded projected space before consuming an egg. Restrict
+placing or configuring a spawner to creative operators. Use the registered
+egg type without accepting arbitrary entity or block entity tags. Keep
+vanilla spawner timing and check player range and nearby caps at the
+transformed location. Spawn real mobs only in the overworld. Apply light,
+difficulty and collision checks. Award vanilla XP on correct survival mining.

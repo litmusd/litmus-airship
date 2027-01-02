@@ -11,6 +11,7 @@ class ShipCompatibilityTest {
     @Test void auditVanillaItemsAndRuntimeStates() throws Exception {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+        assertTrue(DeckPalette.tool(net.minecraft.world.item.Items.COW_SPAWN_EGG.getDefaultInstance()));
         var lines = new TreeSet<String>();
         for (var item : BuiltInRegistries.ITEM) {
             if (!(item instanceof BlockItem blockItem)) continue;
@@ -20,7 +21,7 @@ class ShipCompatibilityTest {
             boolean editable = DeckPalette.editable(block.defaultBlockState());
             lines.add((editable ? "enabled" : "blocked")+" "+block.getClass().getSimpleName()+" "+key);
             boolean excluded = Set.of("barrier","bedrock","light","command_block","chain_command_block",
-                    "repeating_command_block","end_portal_frame","jigsaw","spawner","structure_block",
+                    "repeating_command_block","end_portal_frame","jigsaw","structure_block",
                     "structure_void").contains(key.substring("minecraft:".length()));
             assertEquals(!excluded,editable,key);
             if (editable) for (var state : block.getStateDefinition().getPossibleStates()) {
