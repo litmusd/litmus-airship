@@ -68,6 +68,7 @@ public final class DeckPalette {
     public static boolean usable(BlockState state) {
         return state.is(Blocks.TNT) || state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
                 || state.getBlock() instanceof SignBlock
+                || state.is(Blocks.BEACON) || state.is(Blocks.SUSPICIOUS_SAND)
                 || state.is(Blocks.LECTERN) || state.is(Blocks.CHISELED_BOOKSHELF) || state.is(Blocks.JUKEBOX)
                 || state.getBlock() instanceof CampfireBlock || state.is(Blocks.BELL)
                 || state.is(Blocks.DAYLIGHT_DETECTOR) || state.is(Blocks.DECORATED_POT)
@@ -96,6 +97,8 @@ public final class DeckPalette {
         if (state.is(Blocks.TRIPWIRE) || state.is(Blocks.TRIPWIRE_HOOK) || state.is(Blocks.SPONGE)
                 || state.is(Blocks.TURTLE_EGG) || state.is(Blocks.FROGSPAWN) || state.is(Blocks.POWDER_SNOW)) return true;
         if (block instanceof AbstractBannerBlock || block instanceof AbstractSkullBlock) return true;
+        if (state.is(Blocks.CONDUIT) || state.is(Blocks.SCULK_SENSOR) || state.is(Blocks.SCULK_SHRIEKER)
+                || state.is(Blocks.SCULK_CATALYST) || block instanceof InfestedBlock) return true;
         if (block instanceof BedBlock || block instanceof TallGrassBlock) return true;
         if (state.hasBlockEntity() || block.asItem()==Items.AIR
                 || state.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,

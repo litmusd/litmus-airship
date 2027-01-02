@@ -69,6 +69,29 @@ public final class ShipAutomation {
         return entities(level,Entity.class,area);
     }
 
+    public static <T extends Entity> List<T> effect(Level level, Class<T> type, AABB area) {
+        if (!(level instanceof ServerLevel yard) || level.dimension()!=ShipyardLevel.KEY)
+            return level.getEntitiesOfClass(type,area);
+        var run = run(yard);
+        if (run==null) return List.of();
+        var p = pose(run);
+        var local = area.move(-8,-128,-8);
+        var c = local.getCenter();
+        var center = p.toWorld(new LocalPos(c.x,c.y,c.z));
+        var broad = AABB.ofSize(new net.minecraft.world.phys.Vec3(center.x(),center.y(),center.z()),
+                local.getXsize()+local.getZsize(),local.getYsize(),local.getXsize()+local.getZsize());
+        return yard.getServer().overworld().getEntitiesOfClass(type,broad,
+                e -> !e.isSpectator() && intersects(local,p,e.getBoundingBox()));
+    }
+
+    public static BlockPos effectPosition(net.minecraft.world.entity.player.Player player,Level level) {
+        if (!(level instanceof ServerLevel yard) || level.dimension()!=ShipyardLevel.KEY) return player.blockPosition();
+        var run = run(yard);
+        if (run==null) return player.blockPosition();
+        var p = pose(run).toLocal(new WorldPos(player.getX(),player.getY(),player.getZ()));
+        return BlockPos.containing(p.x()+8,p.y()+128,p.z()+8);
+    }
+
     public static <T extends Entity> List<T> carts(Level level, Class<T> type, AABB area,
                                                   java.util.function.Predicate<? super T> filter) {
         if (level.dimension()!=ShipyardLevel.KEY) return level.getEntitiesOfClass(type,area,filter);
