@@ -68,6 +68,11 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
         int[] cells = new int[ShipImage.SIZE];
         for (int i=0;i<cells.length;i++) cells[i] = old.get(i);
         var previous = DeckPalette.state(cells[target]);
+        if (next.getBlock() instanceof AnvilBlock && (target<256
+                || !DeckPalette.supportsPlayer(DeckPalette.state(cells[target-256]))))
+            throw new IllegalArgumentException("Anvils need a full solid floor on the ship");
+        if (target+256<cells.length && DeckPalette.state(cells[target+256]).getBlock() instanceof AnvilBlock
+                && !DeckPalette.supportsPlayer(next)) cells[target+256] = ShipImage.AIR;
         if (previous.getBlock() instanceof DoorBlock && next.isAir()) {
             int mate = target + (previous.getValue(DoorBlock.HALF)==DoubleBlockHalf.LOWER ? 256 : -256);
             if (mate>=0 && mate<cells.length && DeckPalette.state(cells[mate]).is(previous.getBlock()))

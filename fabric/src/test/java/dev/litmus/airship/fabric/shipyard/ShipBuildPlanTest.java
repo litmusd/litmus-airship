@@ -92,4 +92,15 @@ class ShipBuildPlanTest {
         assertTrue(DeckPalette.editable(Blocks.REDSTONE_LAMP.defaultBlockState()));
         assertFalse(DeckPalette.usable(Blocks.TNT.defaultBlockState()));
     }
+
+    @Test void anvilsNeedStableFloorAndDetachOnSupportLoss() {
+        for (var block : java.util.List.of(Blocks.ANVIL,Blocks.CHIPPED_ANVIL,Blocks.DAMAGED_ANVIL)) {
+            var state = block.defaultBlockState();
+            assertTrue(DeckPalette.usable(state));
+            assertThrows(IllegalArgumentException.class,()->ShipBuildPlan.change(image,base+256,state));
+            var installed = ShipBuildPlan.change(image,base,state);
+            var removed = ShipBuildPlan.remove(installed.image(),floor);
+            assertEquals(ShipImage.AIR,removed.image().get(base));
+        }
+    }
 }

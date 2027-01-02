@@ -96,3 +96,8 @@ transfers. Hopper pickup of projected entities requires a separate adapter.
 Save a container before mining it. Drain its slots before vanilla removal
 and settle pending furnace experience at the projected center after commit.
 On write failure restore saved inventory and processing state.
+
+Anvils use the vanilla repair menu, including cost and wear. Require full
+solid support for placement. Removing that support detaches the anvil as
+an item on the deck while falling entity transfer is unavailable. Permit
+the same open menu through wear changes and close it on destruction.

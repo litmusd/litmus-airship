@@ -46,7 +46,10 @@ public final class ShipMenu {
         if (!yard.ready()) return false;
         var chunk = yard.readyChunk();
         var pos = SyncDeckFixture.position(chunk,index);
-        return chunk.getBlockState(pos).is(block) && (!block.defaultBlockState().hasBlockEntity()
+        var state = chunk.getBlockState(pos);
+        if (block instanceof net.minecraft.world.level.block.AnvilBlock)
+            return state.getBlock() instanceof net.minecraft.world.level.block.AnvilBlock;
+        return state.is(block) && (!block.defaultBlockState().hasBlockEntity()
                 || entity!=null && !entity.isRemoved() && chunk.getBlockEntity(pos)==entity);
     }
 }
