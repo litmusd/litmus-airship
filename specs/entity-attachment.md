@@ -148,6 +148,14 @@ deck layer through supported local cells with mob-sized clearance. Cache
 local waypoints across turns, recheck the next cell, and let vanilla move
 control handle velocity. Reject ordinary melee through a ship wall.
 
+For supported ground navigation, resolve entity and coordinate move requests
+on the same deck layer. Choose random land and default stroll positions
+from reachable cells in range, excluding the start. Reject enclosed or
+unreachable destinations. Preserve vanilla goal selection, speed and stop
+requests. Release local routes on departure or after 400 ticks without a
+new destination. Combat and work routes take priority. Leave navigation
+for unsupported mobs and precomputed vanilla paths to vanilla.
+
 Assign one reachable local workstation per supported adult villager during
 work hours. Respect existing world jobs and traded professions. Assign
 the profession on arrival, use vanilla restock limits and release the claim

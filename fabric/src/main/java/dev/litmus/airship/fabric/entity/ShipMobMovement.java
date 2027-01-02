@@ -49,6 +49,7 @@ public final class ShipMobMovement {
                     movement.launch(movement.deck(),before,pos);
             }
             movement.apply(mob);
+            if (!movement.supported()) ShipMobNavigation.stop(mob);
             if (riding && previous!=null && movement.supported()) {
                 float delta = turn(previous,pose);
                 mob.setYRot(mob.getYRot()+delta);
