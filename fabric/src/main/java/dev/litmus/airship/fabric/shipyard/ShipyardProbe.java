@@ -30,6 +30,7 @@ public final class ShipyardProbe extends SavedData {
     private final ShipyardActivation activation;
     private final ServerLevel level;
     final ShipSyncProbe sync = new ShipSyncProbe();
+    final ShipOutput output = new ShipOutput();
     private Boolean expectedOutput;
     private int triggered;
     private long proximityBypasses;

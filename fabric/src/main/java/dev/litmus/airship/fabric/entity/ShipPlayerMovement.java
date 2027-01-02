@@ -143,7 +143,7 @@ public final class ShipPlayerMovement {
         return attachment != null && attachment.state() == SUPPORTED;
     }
 
-    static ShipMotionTick motion(ShipPose a, ShipPose b, ProbeMotion mode) {
+    public static ShipMotionTick motion(ShipPose a, ShipPose b, ProbeMotion mode) {
         double omega = mode.omega;
         double speed = mode == ProbeMotion.ORBIT ? 4 * omega : 0;
         double yaw = ShipTransform2D.wrapYaw(b.yaw() - a.yaw());
