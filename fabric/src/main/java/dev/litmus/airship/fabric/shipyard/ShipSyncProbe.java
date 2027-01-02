@@ -30,6 +30,7 @@ final class ShipSyncProbe {
     final java.util.List<net.minecraft.world.phys.AABB> pistonSweep = new java.util.ArrayList<>();
     final ShipRails rails = new ShipRails();
     final ShipSigns signs = new ShipSigns();
+    final ShipFluidBoundary fluids = new ShipFluidBoundary();
     SyncRun<ServerPlayer> currentRun() { return active; }
     private final ShipItemMovement items = new ShipItemMovement();
 
@@ -266,6 +267,7 @@ final class ShipSyncProbe {
             if (capture.moving()==null) pistonSweep.clear();
             if (capture.moving() == null) active.tick(capture.image());
             else active.hold(capture.moving());
+            if (capture.moving()==null) fluids.tick(yard.readyChunk(),ShipAutomation.pose(active));
             signs.update(yard,active,riders.keySet(),newViewers);
             updateLids();
             movePlayers();
@@ -292,6 +294,7 @@ final class ShipSyncProbe {
             active = null;
             rails.clear();
             signs.clear();
+            fluids.clear();
             pistonSweep.clear();
         }
     }

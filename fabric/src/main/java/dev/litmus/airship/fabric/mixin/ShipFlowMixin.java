@@ -14,6 +14,6 @@ abstract class ShipFlowMixin {
     @Inject(method="spreadTo",at=@At("HEAD"),cancellable=true)
     private void airship$flow(LevelAccessor level, BlockPos at, BlockState target, Direction dir,
                               FluidState fluid, CallbackInfo ci) {
-        if (ShipFlow.outside(level,at,fluid)) ci.cancel();
+        if (ShipFlow.outside(level,at,dir,fluid)) ci.cancel();
     }
 }
