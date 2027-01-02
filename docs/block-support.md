@@ -51,3 +51,10 @@ The loopback player remained mounted. Starting at (0.5, 2.5), the cart
 reached (-1.414, 2.121) after a 45 degree turn. The detector stayed on.
 After launch both passenger and cart crossed the edge and fell together.
 Visual interpolation, powered slopes and specialty carts need further checks.
+
+## Menus and storage
+
+Loopback opened stonecutter, loom, cartography, enchanting and grindstone
+menus and toggled a trapdoor. A survival player placed a red shulker with
+seven diamonds and saw all seven in its menu. Creative mining produced one
+packed box with exactly seven diamonds. Check visual facing on the client.

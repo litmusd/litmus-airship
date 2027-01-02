@@ -209,6 +209,7 @@ final class ShipEditor {
         // until every write succeeds, and restore the full block entity on rollback.
         var storage = SyncDeckFixture.position(chunk,index);
         var contents = new java.util.ArrayList<ItemStack>();
+        ItemStack packed = ItemStack.EMPTY;
         net.minecraft.nbt.CompoundTag saved = null;
         AbstractFurnaceBlockEntity furnace = null;
         if (old.hasBlockEntity()) {
@@ -219,6 +220,11 @@ final class ShipEditor {
             }
             if (entity instanceof RandomizableContainerBlockEntity loot) loot.unpackLootTable(player);
             saved = entity.saveWithoutMetadata();
+            if (entity instanceof ShulkerBoxBlockEntity box) {
+                packed = new ItemStack(old.getBlock());
+                box.saveToItem(packed);
+                if (box.hasCustomName()) packed.setHoverName(box.getCustomName());
+            }
             if (entity instanceof Container container) for (int slot=0;slot<container.getContainerSize();slot++) {
                 var item = container.removeItemNoUpdate(slot);
                 if (!item.isEmpty()) contents.add(item);
@@ -249,6 +255,11 @@ final class ShipEditor {
         }
         // Notify only after all dependent cells are in their final positions.
         var level = chunk.getLevel();
+        if (request.place() && chunk.getBlockEntity(storage) instanceof ShulkerBoxBlockEntity box) {
+            BlockItem.updateCustomBlockEntityTag(level,player,storage,stack);
+            if (stack.hasCustomHoverName()) box.setCustomName(stack.getHoverName());
+            box.setChanged();
+        }
         for (int i : plan.changed()) {
             var p = SyncDeckFixture.position(chunk,i);
             var previous = DeckPalette.state(image.get(i));
@@ -261,7 +272,9 @@ final class ShipEditor {
         }
         if (furnace!=null)
             furnace.getRecipesToAwardAndPopExperience(world,new Vec3(center.x(),center.y(),center.z()));
-        for (var item : contents) spawn(world,center,item);
+        if (packed.isEmpty()) {
+            for (var item : contents) spawn(world,center,item);
+        } else if (!player.isCreative() || !contents.isEmpty()) spawn(world,center,packed);
         for (int i : plan.changed()) {
             if (i==index || candidate.get(i)!=ShipImage.AIR) continue;
             var removed = DeckPalette.state(image.get(i));
@@ -286,7 +299,7 @@ final class ShipEditor {
                 var tool = stack.copy();
                 boolean harvest = player.hasCorrectToolForDrops(old);
                 stack.mineBlock(world,old,at,player);
-                if (harvest) drop(world,player,center,old.getBlock() instanceof DoorBlock
+                if (harvest && packed.isEmpty()) drop(world,player,center,old.getBlock() instanceof DoorBlock
                         ? old.setValue(DoorBlock.HALF,DoubleBlockHalf.LOWER) : old,tool);
                 player.causeFoodExhaustion(.005f);
             }

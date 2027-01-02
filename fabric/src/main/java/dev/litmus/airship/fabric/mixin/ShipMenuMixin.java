@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin({ChestMenu.class, CraftingMenu.class, AbstractFurnaceMenu.class,
-        LoomMenu.class, GrindstoneMenu.class, CartographyTableMenu.class, StonecutterMenu.class, EnchantmentMenu.class,
+        ShulkerBoxMenu.class, LoomMenu.class, GrindstoneMenu.class, CartographyTableMenu.class, StonecutterMenu.class, EnchantmentMenu.class,
         BrewingStandMenu.class, DispenserMenu.class, HopperMenu.class, ItemCombinerMenu.class})
 abstract class ShipMenuMixin implements ShipMenu.Holder {
     @Unique private ShipMenu airship$menu;

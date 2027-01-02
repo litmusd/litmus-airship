@@ -67,6 +67,7 @@ public final class DeckPalette {
 
     public static boolean usable(BlockState state) {
         return state.is(Blocks.TNT) || state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
+                || state.getBlock() instanceof ShulkerBoxBlock || state.is(Blocks.ENDER_CHEST)
                 || state.is(Blocks.GRINDSTONE) || state.is(Blocks.LOOM) || state.is(Blocks.CARTOGRAPHY_TABLE)
                 || state.is(Blocks.STONECUTTER) || state.is(Blocks.ENCHANTING_TABLE)
                 || state.getBlock() instanceof TrapDoorBlock || state.getBlock() instanceof FenceGateBlock

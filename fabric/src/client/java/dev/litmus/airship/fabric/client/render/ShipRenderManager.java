@@ -26,6 +26,7 @@ final class ShipRenderManager implements AutoCloseable {
     private final ShipyardClientChunkStore<BlockState> data;
     private final ShipLocalBlockView view;
     private final Map<Section,Map<BlockPos,ShipChest>> chests = new HashMap<>();
+    private final Map<Section,List<net.minecraft.world.level.block.entity.BlockEntity>> models = new HashMap<>();
     private final Set<BlockPos> open = new HashSet<>();
 
     void lid(BlockPos pos, boolean raised) {
@@ -65,6 +66,7 @@ final class ShipRenderManager implements AutoCloseable {
 
     private void rebuild(Section s) {
         var previous = chests.remove(s);
+        models.remove(s);
         var blocks = data.snapshot(s);
         if (blocks.isPresent()) builds++;
         var layers = new LinkedHashMap<RenderType, BufferBuilder>();
@@ -88,6 +90,12 @@ final class ShipRenderManager implements AutoCloseable {
                     var chest = previous==null ? null : previous.get(pos);
                     if (chest==null || chest.getBlockState()!=state) chest = new ShipChest(pos,state);
                     chests.computeIfAbsent(s, ignored -> new HashMap<>()).put(pos,chest);
+                    continue;
+                }
+                if (state.getRenderShape()==net.minecraft.world.level.block.RenderShape.ENTITYBLOCK_ANIMATED
+                        && state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock provider) {
+                    var model = provider.newBlockEntity(pos,state);
+                    if (model!=null) models.computeIfAbsent(s,key -> new ArrayList<>()).add(model);
                     continue;
                 }
                 var buffer =
@@ -164,9 +172,22 @@ final class ShipRenderManager implements AutoCloseable {
     }
 
     private void drawChests(WorldRenderContext ctx) {
-        if (chests.isEmpty() || ctx.consumers()==null) return;
+        if (ctx.consumers()==null) return;
         var dispatcher = Minecraft.getInstance().getBlockEntityRenderDispatcher();
         var stack = ctx.matrixStack();
+        for (var section : models.values()) for (var model : section) {
+            var pos = model.getBlockPos();
+            var renderer = dispatcher.getRenderer(model);
+            if (renderer==null) continue;
+            stack.pushPose();
+            try {
+                stack.translate(pos.getX(),pos.getY(),pos.getZ());
+                renderer.render(model,ctx.tickDelta(),stack,ctx.consumers(),LevelRenderer.getLightColor(view,pos),
+                        OverlayTexture.NO_OVERLAY);
+            } finally {
+                stack.popPose();
+            }
+        }
         for (var section : chests.values()) for (var chest : section.values()) {
             var pos = chest.getBlockPos();
             stack.pushPose();
@@ -184,6 +205,7 @@ final class ShipRenderManager implements AutoCloseable {
     void reload() {
         RenderSystem.assertOnRenderThread();
         chests.clear();
+        models.clear();
         meshes.clear();
         data.invalidateAll();
     }
@@ -192,6 +214,7 @@ final class ShipRenderManager implements AutoCloseable {
     public void close() {
         RenderSystem.assertOnRenderThread();
         chests.clear();
+        models.clear();
         meshes.clear();
     }
 }
