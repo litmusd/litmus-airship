@@ -11,10 +11,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import com.mojang.math.Axis;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -27,7 +25,7 @@ final class ShipRenderManager implements AutoCloseable {
             new SectionMeshes<>(VertexBuffer::close);
     private final ShipyardClientChunkStore<BlockState> data;
     private final ShipLocalBlockView view;
-    private final Map<Section,Map<BlockPos,ChestBlockEntity>> chests = new HashMap<>();
+    private final Map<Section,Map<BlockPos,ShipChest>> chests = new HashMap<>();
     private final Set<BlockPos> open = new HashSet<>();
 
     void lid(BlockPos pos, boolean raised) {
@@ -38,7 +36,7 @@ final class ShipRenderManager implements AutoCloseable {
     void tickLids() {
         for (var section : chests.values()) for (var chest : section.values()) {
             var pos = chest.getBlockPos();
-            chest.triggerEvent(1,open.contains(pos) ? 1 : 0);
+            chest.triggerEvent(1,chest.raised(open) ? 1 : 0);
             ChestBlockEntity.lidAnimateTick(null,pos,chest.getBlockState(),chest);
         }
     }
@@ -79,7 +77,7 @@ final class ShipRenderManager implements AutoCloseable {
                 var state = view.getBlockState(pos);
                 if (state.is(Blocks.CHEST)) {
                     var chest = previous==null ? null : previous.get(pos);
-                    if (chest==null || chest.getBlockState()!=state) chest = new ChestBlockEntity(pos,state);
+                    if (chest==null || chest.getBlockState()!=state) chest = new ShipChest(pos,state);
                     chests.computeIfAbsent(s, ignored -> new HashMap<>()).put(pos,chest);
                     continue;
                 }
@@ -156,19 +154,15 @@ final class ShipRenderManager implements AutoCloseable {
         drawChests(ctx);
     }
 
-    // Detached vanilla chest models face south. Apply their local facing inside the shared frame.
     private void drawChests(WorldRenderContext ctx) {
         if (chests.isEmpty() || ctx.consumers()==null) return;
         var dispatcher = Minecraft.getInstance().getBlockEntityRenderDispatcher();
         var stack = ctx.matrixStack();
         for (var section : chests.values()) for (var chest : section.values()) {
             var pos = chest.getBlockPos();
-            var facing = chest.getBlockState().getValue(ChestBlock.FACING);
             stack.pushPose();
             try {
-                stack.translate(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
-                stack.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
-                stack.translate(-.5,0,-.5);
+                stack.translate(pos.getX(),pos.getY(),pos.getZ());
                 var renderer = dispatcher.getRenderer(chest);
                 if (renderer!=null) renderer.render(chest,ctx.tickDelta(),stack,ctx.consumers(),LevelRenderer.getLightColor(view,pos),
                         OverlayTexture.NO_OVERLAY);

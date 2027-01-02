@@ -289,3 +289,41 @@ Two loopback protocol clients verified the following in disposable worlds.
 - The second client received the current lid state on joining. The last
   close cleared the lid. Resync closed the menu without replaying a stale
   open event. Graphical verification still requires a remote Fabric client.
+
+## Phase 0B-10 — Storage and workstations
+
+Use matching Phase 0B-10 builds on both devices. The geometry channel is
+still v4. Start a flat deck in the disposable development world. Try the
+following with the ship stationary, then have an operator turn it by 45°
+while a menu is open.
+
+1. Place two adjacent chests facing the same way, with air above both.
+   Open each end. Expect six inventory rows, a centered latch and both
+   lids moving together. Put distinct stacks in the first and last rows.
+   With a second watcher looking inside, mine one half. Their menu should
+   close. Check the remaining chest has three rows and retains its stack.
+   Only the removed half and its own items should drop. Check ordinary
+   overworld chests and chest item models as well.
+2. Sneak to place a downward hopper on a barrel. Aim at its rim to open
+   the hopper. Insert three diamonds. Expect three in the barrel and none
+   in the hopper after a few seconds. Loose item pickup is outside this test.
+3. Smelt raw iron with coal in a furnace and a blast furnace. Cook raw pork
+   in a smoker. Watch the lit models, progress bars and output. Mine a
+   furnace containing items and check the contents and pending XP.
+4. Put blaze powder, a water bottle and nether wart into a brewing stand.
+   Check the bottle model, progress and resulting awkward potion.
+5. Place an anvil on a full block. Rename an iron pickaxe in survival with
+   ten levels. Check that nine remain. Remove its support and check that
+   the anvil drops as an item. At a smithing table, combine a diamond sword
+   and a netherite ingot using the 1.19.4 recipe.
+
+Dedicated server trials used disposable worlds and loopback protocol clients.
+All workstation menus opened. The furnace returned iron ingots, a hopper
+supplied three diamonds to a barrel, brewing produced an awkward potion,
+renaming cost one level and smithing produced a netherite sword. A furnace
+with seeded recipe history returned 35 XP and seven ingots. In a two-player
+split test the observer's menu closed, seven diamonds dropped and four
+gold ingots remained in the surviving chest. During an orbit the blast furnace
+produced an iron ingot and the smoker produced a cooked porkchop. The player
+retrieved the cooked porkchop through the still-open menu after a full turn.
+Graphics and visual timing still need the remote client check.

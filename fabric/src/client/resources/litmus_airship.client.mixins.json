@@ -2,7 +2,7 @@
   "required": true,
   "package": "dev.litmus.airship.fabric.client.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": ["LocalPlayerViewMixin", "ShipInputMixin"],
+  "client": ["LocalPlayerViewMixin", "ShipInputMixin", "ShipChestRendererMixin"],
   "injectors": {
     "defaultRequire": 1
   }

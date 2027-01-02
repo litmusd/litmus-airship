@@ -107,3 +107,7 @@ reciprocal pairs inside the fixture. A join or split must publish both states
 together. Bind the menu to both original container identities and the opened
 shape. Splitting or joining closes stale menus. On a split, retain the other
 half's inventory and drop only the removed half and its contents.
+
+Use the synchronized facing and chest type in the detached client renderer.
+Each half animates when either local cell has viewers. Leave item rendering
+and overworld block entities unchanged.
