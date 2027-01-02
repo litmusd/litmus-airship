@@ -64,7 +64,7 @@ public final class DeckPalette {
     public static boolean usable(BlockState state) {
         return state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
                 || state.getBlock() instanceof ButtonBlock || state.getBlock() instanceof DiodeBlock
-                || state.is(Blocks.REDSTONE_WIRE)
+                || state.is(Blocks.REDSTONE_WIRE) || state.getBlock() instanceof DispenserBlock
                 || state.is(Blocks.BARREL) || state.is(Blocks.HOPPER) || state.is(Blocks.BREWING_STAND)
                 || state.getBlock() instanceof AbstractFurnaceBlock || state.is(Blocks.SMITHING_TABLE)
                 || state.getBlock() instanceof AnvilBlock

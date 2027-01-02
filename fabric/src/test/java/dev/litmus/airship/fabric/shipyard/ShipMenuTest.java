@@ -27,7 +27,7 @@ class ShipMenuTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         for (var block : java.util.List.of(Blocks.BARREL,Blocks.FURNACE,Blocks.BLAST_FURNACE,
-                Blocks.SMOKER,Blocks.BREWING_STAND,Blocks.HOPPER,Blocks.SMITHING_TABLE)) {
+                Blocks.DISPENSER,Blocks.DROPPER,Blocks.SMOKER,Blocks.BREWING_STAND,Blocks.HOPPER,Blocks.SMITHING_TABLE)) {
             for (var state : block.getStateDefinition().getPossibleStates()) {
                 assertTrue(usable(state),state.toString());
                 assertTrue(editable(state));
@@ -35,6 +35,6 @@ class ShipMenuTest {
                 assertSame(state,state(index(state)));
             }
         }
-        assertFalse(usable(Blocks.DISPENSER.defaultBlockState()));
+        assertFalse(usable(Blocks.TNT.defaultBlockState()));
     }
 }

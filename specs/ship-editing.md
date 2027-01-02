@@ -123,3 +123,17 @@ and observers. Use vanilla placement look, block use and scheduled ticks.
 Detach unsupported components in the same edit and publish neighbor and
 shape updates after writing all planned cells. Keep player-built circuits
 separate from the legacy piston fixture.
+
+Use the current pose to query the overworld for plate contacts. Narrow
+candidates with SAT before passing them to vanilla sensitivity, weighting
+and release logic. Poll entry on unpowered plates after rider movement.
+
+Bind dispenser and dropper menus to the same reach and identity checks as
+other inventories. Keep internal dropper transfers in storage. At an edge,
+bypass inventory discovery and eject into the overworld. Capture a single
+vanilla output from a copied stack. Rotate its position, velocity and fireball
+acceleration and add ship surface velocity once. Commit the new stack only
+on successful spawn in loaded space. Allow ordinary item ejection, arrows,
+eggs, snowballs, experience bottles, splash and lingering potions and fire
+charges. Decline other special dispenser actions with an action bar message.
+Keep the surrounding Shipyard void clear of foreign circuits and inventories.

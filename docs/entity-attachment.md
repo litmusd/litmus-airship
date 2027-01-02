@@ -174,7 +174,7 @@ still allows three layers above its floor within a 16 × 4 × 16 volume.
    halves, climb stairs and check corners and fence connections after a turn.
    In a floor opening, place a bottom slab against the lower half of a side.
    Land half a block below deck level and step back up.
-4. Try sand and a dispenser. Expect a reason on the action bar and
+4. Try sand and TNT. Expect a reason on the action bar and
    unchanged inventory. Try a torch under a ceiling and on a bottom slab.
    Both should be rejected. Fluids and block entities remain unsupported.
 
@@ -327,3 +327,36 @@ gold ingots remained in the surviving chest. During an orbit the blast furnace
 produced an iron ingot and the smoker produced a cooked porkchop. The player
 retrieved the cooked porkchop through the still-open menu after a full turn.
 Graphics and visual timing still need the remote client check.
+
+## Phase 0B-11 — Redstone and automation
+
+Use matching development builds with a flat disposable deck and the v4
+geometry channel. Keep the piston experiment on a separate fixture. Keep
+the space outside the storage slot empty. This stage uses the isolated
+Shipyard for vanilla circuit ticks and projects sensor contacts and output.
+
+1. Connect a lever through dust and a repeater to a lamp. Cycle the repeater
+   delay, toggle the lever and break the dust. Check the lamp follows with
+   a delay. Try a stone button and watch it release. Mount a redstone torch
+   on a wall and mine the wall. Check that one torch drops on deck.
+2. Read a barrel with a comparator. Change its contents and toggle subtract
+   mode. Point an observer at a block you can change, with its output facing
+   a dropper. Let the placement pulse settle before counting subsequent pulses.
+3. Walk onto and off a stone plate wired to a lamp. Throw an item on a wood
+   plate and then a light weighted plate. Check the weight with dust. Repeat
+   after a 45° turn. Check that standing in a door swing blocks a powered
+   transition, then move away and cycle the power again.
+4. Open a dropper and insert two ingots. Pulse once facing a barrel and
+   verify one ingot in each inventory. Repeat facing off the edge and check
+   that a single item appears in the overworld. Test an arrow dispenser
+   before and after a 90° turn. A water bucket should remain in place with
+   an unsupported-action hint. Avoid shooting toward players or builds.
+
+Dedicated server checks with a loopback player covered dust, repeater and
+lamp propagation, button release, comparator mode and removal, door
+obstruction, stone, oak and light weighted plates, observer pulses, the
+dispenser menu and rotated arrow output. An edge test initially transferred
+to a foreign barrel. Intercepting the outward dropper tick before inventory
+lookup kept the barrel empty and produced one overworld item on retest.
+A neighboring internal barrel still received one ingot. Graphical checks
+and projectile impacts against moving ship geometry remain outside this trial.
