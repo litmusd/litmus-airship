@@ -87,6 +87,11 @@ public final class ShipAutomation {
         var image = run.image();
         if (image==null) return;
         for (int i=0;i<ShipImage.SIZE;i++) {
+            if (DeckPalette.state(image.get(i)).getBlock() instanceof net.minecraft.world.level.block.BaseFireBlock) {
+                var fire = SyncDeckFixture.position(chunk,i);
+                for (var e : entities(chunk.getLevel(),Entity.class,new AABB(fire)))
+                    if (!e.fireImmune()) e.setSecondsOnFire(8);
+            }
             if (!(DeckPalette.state(image.get(i)).getBlock() instanceof BasePressurePlateBlock)) continue;
             var p = SyncDeckFixture.position(chunk,i);
             var state = chunk.getBlockState(p);

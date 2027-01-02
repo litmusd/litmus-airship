@@ -35,6 +35,6 @@ class ShipMenuTest {
                 assertSame(state,state(index(state)));
             }
         }
-        assertFalse(usable(Blocks.TNT.defaultBlockState()));
+        assertTrue(usable(Blocks.TNT.defaultBlockState()));
     }
 }

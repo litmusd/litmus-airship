@@ -111,7 +111,7 @@ class ShipBuildPlanTest {
         assertEquals(2,ShipBuildPlan.remove(switched.image(),floor).changed().size());
         assertTrue(DeckPalette.usable(lever));
         assertTrue(DeckPalette.editable(Blocks.REDSTONE_LAMP.defaultBlockState()));
-        assertFalse(DeckPalette.usable(Blocks.TNT.defaultBlockState()));
+        assertTrue(DeckPalette.usable(Blocks.TNT.defaultBlockState()));
     }
 
     @Test void anvilsNeedStableFloorAndDetachOnSupportLoss() {

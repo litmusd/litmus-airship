@@ -145,3 +145,11 @@ storage with the vanilla bucket result. Render liquid layers separately.
 Run fluid ticks in the fixture and cut off spread at the slot edge. Represent
 overflow with falling water particles without writing overworld sources.
 Sample the projected player body and eye separately for vanilla swimming.
+
+### TNT and fire
+
+Use the overworld entity for the fuse, passenger-space damage and terrain
+blast. Apply a second structural explosion at the inverse-transformed
+detonation point, clipping its destruction list to the fixture. Project
+chain reactions and drops. Limit fire placement to storage and ignite
+overlapping overworld entities. Reject fluid solidification into obstacles.

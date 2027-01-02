@@ -62,11 +62,11 @@ public final class DeckPalette {
     }
 
     public static boolean tool(net.minecraft.world.item.ItemStack stack) {
-        return stack.is(Items.BUCKET) || stack.is(Items.WATER_BUCKET) || stack.is(Items.LAVA_BUCKET);
+        return stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE) || stack.is(Items.BUCKET) || stack.is(Items.WATER_BUCKET) || stack.is(Items.LAVA_BUCKET);
     }
 
     public static boolean usable(BlockState state) {
-        return state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
+        return state.is(Blocks.TNT) || state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
                 || state.getBlock() instanceof ButtonBlock || state.getBlock() instanceof DiodeBlock
                 || state.is(Blocks.REDSTONE_WIRE) || state.getBlock() instanceof DispenserBlock
                 || state.is(Blocks.BARREL) || state.is(Blocks.HOPPER) || state.is(Blocks.BREWING_STAND)
@@ -94,7 +94,7 @@ public final class DeckPalette {
 
     public static boolean capturable(BlockState state) {
         Integer code = CODES.get(state);
-        return code!=null && (code<FIRST || state.getBlock() instanceof LiquidBlock || state.is(Blocks.PISTON_HEAD) || buildingState(state));
+        return code!=null && (code<FIRST || state.getBlock() instanceof BaseFireBlock || state.getBlock() instanceof LiquidBlock || state.is(Blocks.PISTON_HEAD) || buildingState(state));
     }
 
     public static boolean editable(BlockState state) {

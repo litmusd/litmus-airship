@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 
 class ShipUpdateCodecTest {
     @Test void requiredFamilies() {
+        assertTrue(DeckPalette.editable(Blocks.TNT.defaultBlockState()));
+        assertTrue(DeckPalette.capturable(Blocks.FIRE.defaultBlockState()));
         for (var liquid : List.of(Blocks.WATER,Blocks.LAVA))
             for (var state : liquid.getStateDefinition().getPossibleStates()) {
                 assertTrue(DeckPalette.capturable(state));
@@ -23,7 +25,7 @@ class ShipUpdateCodecTest {
                 Blocks.REPEATER,Blocks.COMPARATOR,Blocks.OBSERVER,Blocks.STONE_BUTTON,Blocks.OAK_BUTTON))
             assertTrue(DeckPalette.editable(block.defaultBlockState()),block.toString());
         for (var block : List.of(Blocks.WATER,Blocks.SAND,Blocks.POWERED_RAIL,
-                Blocks.MOVING_PISTON,Blocks.BEDROCK,Blocks.TNT))
+                Blocks.MOVING_PISTON,Blocks.BEDROCK,Blocks.NETHER_PORTAL))
             assertFalse(DeckPalette.editable(block.defaultBlockState()),block.toString());
         assertTrue(DeckPalette.capturable(Blocks.CHEST.defaultBlockState().setValue(
                 net.minecraft.world.level.block.ChestBlock.WATERLOGGED,true)));

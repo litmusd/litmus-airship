@@ -16,6 +16,23 @@ final class ShipTools {
         var level = ctx.chunk().getLevel();
         var pos = ctx.hit().getBlockPos();
         var state = level.getBlockState(pos);
+        if (stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE)) {
+            if (state.is(Blocks.TNT)) return false;
+            int i = ctx.target().adjacent();
+            if (i<0) throw new IllegalArgumentException("Outside ship volume");
+            var target = SyncDeckFixture.position(ctx.chunk(),i);
+            var local = ShipTarget.local(i);
+            var p = ctx.pose().toWorld(new LocalPos(local.getX()+.5,local.getY()+.5,local.getZ()+.5));
+            var fire = BaseFireBlock.getState(level,target);
+            if (!player.level.mayInteract(player,net.minecraft.core.BlockPos.containing(p.x(),p.y(),p.z()))
+                    || !level.isEmptyBlock(target) || !fire.canSurvive(level,target)
+                    || !level.setBlockAndUpdate(target,fire)) throw new IllegalArgumentException("Cannot ignite here");
+            if (!player.isCreative()) {
+                if (stack.is(Items.FIRE_CHARGE)) stack.shrink(1);
+                else stack.hurtAndBreak(1,player,owner -> owner.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+            }
+            return true;
+        }
         ItemStack result;
         if (stack.is(Items.BUCKET)) {
             if (!(state.getBlock() instanceof BucketPickup pickup) || !state.getFluidState().isSource())
