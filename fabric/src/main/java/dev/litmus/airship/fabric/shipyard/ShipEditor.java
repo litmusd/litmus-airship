@@ -114,7 +114,7 @@ final class ShipEditor {
         var look = player.getViewVector(1);
         var image = run.image();
         var hit = ShipTarget.pick(pose,eye,look,player.isCreative()?5:4.5,
-                i -> DeckPalette.state(image.get(i)));
+                i -> DeckPalette.state(image.get(i)),player.getMainHandItem().is(Items.BUCKET));
         if (hit==null || hit.index()!=request.index() || hit.face()!=request.face()) return;
         var end = eye.add(look.scale(hit.distance()));
         var terrain = new LoadedTerrain(world,CollisionContext.of(player));
@@ -132,7 +132,7 @@ final class ShipEditor {
             var projected = pose.toWorld(new LocalPos(point.getX()+.5,point.getY()+.5,point.getZ()+.5));
             if (!world.mayInteract(player,BlockPos.containing(projected.x(),projected.y(),projected.z()))) return;
             try {
-                if (ctx.use(run)) {
+                if (ShipTools.use(ctx,stack) || ctx.use(run)) {
                     if (player.containerMenu!=player.inventoryMenu) {
                         shipMenu = player.containerMenu;
                         lid = DeckPalette.state(image.get(hit.index())).is(Blocks.CHEST)

@@ -75,6 +75,15 @@ final class ShipRenderManager implements AutoCloseable {
                 int x = i & 15, y = i >> 8, z = (i >> 4) & 15;
                 var pos = new BlockPos(16 * s.x() + x, 16 * s.y() + y, 16 * s.z() + z);
                 var state = view.getBlockState(pos);
+                var fluid = state.getFluidState();
+                if (!fluid.isEmpty()) {
+                    var liquid = layers.computeIfAbsent(ItemBlockRenderTypes.getRenderLayer(fluid),layer -> {
+                        var b = new BufferBuilder(4096);
+                        b.begin(layer.mode(),layer.format());
+                        return b;
+                    });
+                    Minecraft.getInstance().getBlockRenderer().renderLiquid(pos,view,liquid,state,fluid);
+                }
                 if (state.is(Blocks.CHEST)) {
                     var chest = previous==null ? null : previous.get(pos);
                     if (chest==null || chest.getBlockState()!=state) chest = new ShipChest(pos,state);

@@ -61,6 +61,10 @@ public final class DeckPalette {
         return Collections.unmodifiableMap(map);
     }
 
+    public static boolean tool(net.minecraft.world.item.ItemStack stack) {
+        return stack.is(Items.BUCKET) || stack.is(Items.WATER_BUCKET) || stack.is(Items.LAVA_BUCKET);
+    }
+
     public static boolean usable(BlockState state) {
         return state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
                 || state.getBlock() instanceof ButtonBlock || state.getBlock() instanceof DiodeBlock

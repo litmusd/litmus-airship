@@ -47,7 +47,7 @@ public final class ShipSyncSession {
                 || client.getCameraEntity()!=owner || client.gameMode==null) return null;
         var eye = owner.getEyePosition(partial);
         var target = ShipTarget.pick(pose,eye,owner.getViewVector(partial),
-                client.gameMode.getPickRange(),this::cell);
+                client.gameMode.getPickRange(),this::cell,owner.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET));
         return nearest(eye,client.hitResult,target);
     }
 
@@ -63,6 +63,7 @@ public final class ShipSyncSession {
         var hit = pick(1,track.physicsPose());
         if (hit==null) return false;
         if (place && !DeckPalette.usable(cell(hit.index()))
+                && !DeckPalette.tool(owner.getMainHandItem())
                 && !(owner.getMainHandItem().getItem() instanceof net.minecraft.world.item.BlockItem)) return false;
         var client = Minecraft.getInstance();
         if (client.gameMode.isDestroying()) client.gameMode.stopDestroyBlock();

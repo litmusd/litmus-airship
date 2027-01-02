@@ -95,7 +95,7 @@ final class ShipLocalBlockView implements BlockAndTintGetter {
 
     @Override
     public int getBlockTint(BlockPos p, ColorResolver resolver) {
-        return 0x87bf58;
+        return resolver==net.minecraft.client.renderer.BiomeColors.WATER_COLOR_RESOLVER ? 0x3f76e4 : 0x87bf58;
     }
 
     @Override

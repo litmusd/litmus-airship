@@ -1,0 +1,49 @@
+package dev.litmus.airship.fabric.shipyard;
+
+import dev.litmus.airship.core.math.LocalPos;
+import dev.litmus.airship.fabric.sync.*;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.material.Fluids;
+
+final class ShipTools {
+    private ShipTools() {}
+
+    static boolean use(ShipInteractionContext ctx, ItemStack stack) {
+        if (!DeckPalette.tool(stack)) return false;
+        var player = ctx.player();
+        var level = ctx.chunk().getLevel();
+        var pos = ctx.hit().getBlockPos();
+        var state = level.getBlockState(pos);
+        ItemStack result;
+        if (stack.is(Items.BUCKET)) {
+            if (!(state.getBlock() instanceof BucketPickup pickup) || !state.getFluidState().isSource())
+                throw new IllegalArgumentException("Aim at a ship fluid source");
+            result = pickup.pickupBlock(level,pos,state);
+            if (result.isEmpty()) throw new IllegalArgumentException("Cannot collect this fluid");
+        } else {
+            var fluid = stack.is(Items.WATER_BUCKET) ? Fluids.WATER : Fluids.LAVA;
+            if (state.getBlock() instanceof LiquidBlockContainer container
+                    && container.canPlaceLiquid(level,pos,state,fluid)) {
+                if (!container.placeLiquid(level,pos,state,fluid.defaultFluidState()))
+                    throw new IllegalArgumentException("Cannot fill this block");
+            } else {
+                int i = ctx.target().adjacent();
+                if (i<0) throw new IllegalArgumentException("Outside ship volume");
+                var q = ShipTarget.local(i);
+                var p = ctx.pose().toWorld(new LocalPos(q.getX()+.5,q.getY()+.5,q.getZ()+.5));
+                var at = net.minecraft.core.BlockPos.containing(p.x(),p.y(),p.z());
+                pos = SyncDeckFixture.position(ctx.chunk(),i);
+                var dest = level.getBlockState(pos);
+                if (!player.level.mayInteract(player,at) || !(dest.isAir()
+                        || dest.getBlock() instanceof LiquidBlock && !dest.getFluidState().isSource())
+                        || !level.setBlockAndUpdate(pos,fluid.defaultFluidState().createLegacyBlock()))
+                    throw new IllegalArgumentException("Cannot pour here");
+            }
+            result = new ItemStack(Items.BUCKET);
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND,ItemUtils.createFilledResult(stack,player,result));
+        return true;
+    }
+}
