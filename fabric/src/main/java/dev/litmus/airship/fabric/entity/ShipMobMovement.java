@@ -13,8 +13,10 @@ public final class ShipMobMovement {
     private final Map<Mob,ShipPlayerMovement> nearby = new IdentityHashMap<>();
     private ShipPose previous;
 
+    public Iterable<Mob> bodies() { return nearby.keySet(); }
+
     static float turn(ShipPose from, ShipPose to) {
-        return (float)-Math.toDegrees(ShipTransform2D.shortestYawDelta(from.yaw(),to.yaw()));
+        return (float)Math.toDegrees(ShipTransform2D.shortestYawDelta(from.yaw(),to.yaw()));
     }
 
     static boolean walking(Mob mob) {
@@ -39,6 +41,13 @@ public final class ShipMobMovement {
             ((ShipPlayerMovement.Holder)mob).airship$setMovement(movement);
             boolean riding = movement.supported();
             movement.prepare(mob,pose,mode,blocks);
+            if (mob instanceof net.minecraft.world.entity.animal.WaterAnimal && movement.external(mob)) {
+                var before = previous==null ? pose : previous;
+                var pos = new WorldPos(mob.getX(),mob.getY(),mob.getZ());
+                if (ShipPlayerMovement.depth(blocks,before.toLocal(pos),mob.getBbHeight(),
+                        net.minecraft.world.level.material.Fluids.WATER)>0)
+                    movement.launch(movement.deck(),before,pos);
+            }
             movement.apply(mob);
             if (riding && previous!=null && movement.supported()) {
                 float delta = turn(previous,pose);

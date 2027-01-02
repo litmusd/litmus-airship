@@ -5,7 +5,7 @@ import dev.litmus.airship.core.entity.ShipAttachmentState;
 import dev.litmus.airship.core.math.*;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -15,20 +15,29 @@ import static dev.litmus.airship.core.math.ShipTolerances.SHAPE_EPSILON;
 public final class ShipExternalCollision {
     private ShipExternalCollision() {}
     /** Plan all pushes before moving anyone. A rejected pose must have no player side effects. */
-    public static String guard(Iterable<ServerPlayer> viewers, ShipPose before, ShipPose after,
+    public static String guard(Iterable<ServerPlayer> viewers, Iterable<Mob> mobs, ShipPose before, ShipPose after,
             ShipCollisionService.BlocksAt blocks) {
-        var planned = new java.util.HashMap<ServerPlayer,WorldPos>();
-        for (var player : viewers) {
-            var movement = ((ShipPlayerMovement.Holder)player).airship$getMovement();
-            if (!physical(player) || movement==null || !movement.external(player)) continue;
-            var body = new ShipCollisionService(blocks,player.getBbWidth()*.5,player.getBbHeight(),0);
-            var start = new WorldPos(player.getX(),player.getY(),player.getZ());
-            var end = push(body,before,after,start,new LoadedTerrain(player.level,
-                    net.minecraft.world.phys.shapes.CollisionContext.of(player)));
-            if (end==null) return "player blocked by terrain";
-            if (!start.equals(end)) planned.put(player,end);
+        var planned = new java.util.HashMap<LivingEntity,WorldPos>();
+        var bodies = new java.util.ArrayList<LivingEntity>();
+        viewers.forEach(bodies::add);
+        mobs.forEach(bodies::add);
+        for (var entity : bodies) {
+            var movement = ((ShipPlayerMovement.Holder)entity).airship$getMovement();
+            if (!entity.isAlive() || entity.noPhysics || entity.isPassenger() || entity.isSleeping()
+                    || entity.isSpectator() || entity.level.dimension()!=Level.OVERWORLD
+                    || movement==null || !movement.external(entity)) continue;
+            var body = new ShipCollisionService(blocks,entity.getBbWidth()*.5,entity.getBbHeight(),0);
+            var start = new WorldPos(entity.getX(),entity.getY(),entity.getZ());
+            var end = push(body,before,after,start,new LoadedTerrain(entity.level,
+                    net.minecraft.world.phys.shapes.CollisionContext.of(entity)));
+            if (end==null) return entity instanceof Player ? "player blocked by terrain" : "mob blocked by terrain";
+            if (!start.equals(end)) planned.put(entity,end);
         }
-        planned.forEach((p,end) -> p.connection.teleport(end.x(),end.y(),end.z(),p.getYRot(),p.getXRot()));
+        planned.forEach((entity,end) -> {
+            if (entity instanceof ServerPlayer p)
+                p.connection.teleport(end.x(),end.y(),end.z(),p.getYRot(),p.getXRot());
+            else entity.setPos(end.x(),end.y(),end.z());
+        });
         return null;
     }
 

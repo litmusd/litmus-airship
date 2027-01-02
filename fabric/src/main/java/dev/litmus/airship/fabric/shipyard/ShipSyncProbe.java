@@ -225,7 +225,7 @@ final class ShipSyncProbe {
                             }
                             var blocked = hull.test(world,a,b,image);
                             if (blocked!=null || a.tick()==b.tick()) return blocked;
-                            return ShipExternalCollision.guard(sync.riders.keySet(),
+                            return ShipExternalCollision.guard(sync.riders.keySet(),sync.mobs.bodies(),
                                     new ShipPose(a.x(),a.y(),a.z(),a.yaw()),
                                     new ShipPose(b.x(),b.y(),b.z(),b.yaw()),
                                     (x,y,z) -> DeckPalette.state(image.get(ShipImage.index(x,y,z))));

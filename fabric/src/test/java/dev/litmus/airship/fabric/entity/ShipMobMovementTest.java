@@ -24,8 +24,8 @@ class ShipMobMovementTest {
         assertEquals(2,movement.projected().z(),1e-6);
         movement.advance(deck,end,new WorldPos(-.5,1,3),1);
         assertEquals(2.55,movement.projected().z(),1e-6);
-        assertEquals(-90,ShipMobMovement.turn(start,end),1e-5);
-        assertEquals(-2,ShipMobMovement.turn(new ShipPose(0,0,0,Math.toRadians(179)),
+        assertEquals(90,ShipMobMovement.turn(start,end),1e-5);
+        assertEquals(2,ShipMobMovement.turn(new ShipPose(0,0,0,Math.toRadians(179)),
                 new ShipPose(0,0,0,Math.toRadians(-179))),1e-5);
     }
 }

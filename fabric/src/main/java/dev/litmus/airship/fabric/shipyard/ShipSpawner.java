@@ -59,7 +59,7 @@ public final class ShipSpawner {
         var entity = candidate.getType().create(world);
         if (!(entity instanceof Mob mob)) return false;
         mob.restoreFrom(candidate);
-        mob.moveTo(p.x(),p.y(),p.z(),candidate.getYRot()-(float)Math.toDegrees(pose.yaw()),candidate.getXRot());
+        mob.moveTo(p.x(),p.y(),p.z(),candidate.getYRot()+(float)Math.toDegrees(pose.yaw()),candidate.getXRot());
         if (!loaded(world,mob.getBoundingBox()) || !world.noCollision(mob)
                 || !world.getEntities(mob,mob.getBoundingBox(),e -> e instanceof LivingEntity && !e.isSpectator()).isEmpty()
                 || !world.tryAddFreshEntityWithPassengers(mob)) return false;

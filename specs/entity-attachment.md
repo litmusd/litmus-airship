@@ -152,3 +152,8 @@ Assign one reachable local workstation per supported adult villager during
 work hours. Respect existing world jobs and traded professions. Assign
 the profession on arrival, use vanilla restock limits and release the claim
 when unreachable or removed. Never write storage coordinates into memories.
+
+Use the same positive yaw delta as the player for mob heading. Include
+unattached nearby mobs in the pre-move hull push plan. Reject the pose
+before moving any entity if terrain blocks a push. Bind swimmers in ship
+water above a floor without waiting for bottom contact.
