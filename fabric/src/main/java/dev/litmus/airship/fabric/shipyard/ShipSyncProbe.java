@@ -30,6 +30,7 @@ final class ShipSyncProbe {
     final java.util.List<net.minecraft.world.phys.AABB> pistonSweep = new java.util.ArrayList<>();
     final ShipRails rails = new ShipRails();
     final ShipSigns signs = new ShipSigns();
+    private final ShipSpawnerViews previews = new ShipSpawnerViews();
     final ShipFluidBoundary fluids = new ShipFluidBoundary();
     SyncRun<ServerPlayer> currentRun() { return active; }
     private final dev.litmus.airship.fabric.entity.ShipMobMovement mobs = new dev.litmus.airship.fabric.entity.ShipMobMovement();
@@ -270,6 +271,7 @@ final class ShipSyncProbe {
             else active.hold(capture.moving());
             if (capture.moving()==null) fluids.tick(yard.readyChunk(),ShipAutomation.pose(active));
             signs.update(yard,active,riders.keySet(),newViewers);
+            previews.update(yard,active,riders.keySet(),newViewers);
             updateLids();
             movePlayers();
             ShipAutomation.pressPlates(yard.readyChunk(),active);
@@ -298,6 +300,7 @@ final class ShipSyncProbe {
             active = null;
             rails.clear();
             signs.clear();
+            previews.clear();
             fluids.clear();
             pistonSweep.clear();
         }

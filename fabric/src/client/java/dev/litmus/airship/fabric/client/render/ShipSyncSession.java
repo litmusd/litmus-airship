@@ -105,6 +105,14 @@ public final class ShipSyncSession {
     }
 
     public void register() {
+        ClientPlayNetworking.registerGlobalReceiver(SpawnerView.CHANNEL,(client,handler,buffer,sender) -> {
+            var update = SpawnerView.read(buffer);
+            if (update==null) return;
+            client.execute(() -> {
+                if (handler==client.getConnection() && update.ship().equals(activeId()))
+                    manager.preview(ShipTarget.local(update.index()),update);
+            });
+        });
         ClientPlayNetworking.registerGlobalReceiver(ShipText.CHANNEL,(client,handler,buffer,sender) -> {
             var text = ShipText.read(buffer);
             if (text==null) return;

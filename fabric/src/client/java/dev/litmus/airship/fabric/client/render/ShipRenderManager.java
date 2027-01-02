@@ -29,6 +29,19 @@ final class ShipRenderManager implements AutoCloseable {
     private final Map<Section,List<net.minecraft.world.level.block.entity.BlockEntity>> models = new HashMap<>();
     private final Map<BlockPos,List<String>> signs = new HashMap<>();
 
+    private record Preview(net.minecraft.world.entity.Mob mob,boolean active) {}
+    private final Map<BlockPos,Preview> previews = new HashMap<>();
+
+    void preview(BlockPos pos,dev.litmus.airship.fabric.sync.SpawnerView update) {
+        previews.remove(pos);
+        var level = Minecraft.getInstance().level;
+        if (level==null || update.type().isEmpty()) return;
+        net.minecraft.world.entity.EntityType.byString(update.type()).ifPresent(type -> {
+            if (type.create(level) instanceof net.minecraft.world.entity.Mob mob)
+                previews.put(pos,new Preview(mob,update.active()));
+        });
+    }
+
     void text(BlockPos pos,List<String> lines) { signs.put(pos,lines); }
     private final Set<BlockPos> open = new HashSet<>();
 
@@ -178,6 +191,22 @@ final class ShipRenderManager implements AutoCloseable {
         if (ctx.consumers()==null) return;
         var dispatcher = Minecraft.getInstance().getBlockEntityRenderDispatcher();
         var stack = ctx.matrixStack();
+        previews.forEach((pos,preview) -> {
+            if (!view.getBlockState(pos).is(Blocks.SPAWNER)) return;
+            var mob = preview.mob();
+            float scale = .53125f/Math.max(1,Math.max(mob.getBbWidth(),mob.getBbHeight()));
+            stack.pushPose();
+            try {
+                stack.translate(pos.getX()+.5,pos.getY()+.4,pos.getZ()+.5);
+                float angle = preview.active() ? (mob.level.getGameTime()%120+ctx.tickDelta())*3 : 0;
+                stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(angle));
+                stack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-30));
+                stack.translate(0,-.2,0);
+                stack.scale(scale,scale,scale);
+                Minecraft.getInstance().getEntityRenderDispatcher().render(mob,0,0,0,0,ctx.tickDelta(),
+                        stack,ctx.consumers(),LevelRenderer.getLightColor(view,pos));
+            } finally { stack.popPose(); }
+        });
         for (var section : models.values()) for (var model : section) {
             var pos = model.getBlockPos();
             if (model instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign) {
@@ -221,6 +250,7 @@ final class ShipRenderManager implements AutoCloseable {
 
     @Override
     public void close() {
+        previews.clear();
         RenderSystem.assertOnRenderThread();
         chests.clear();
         models.clear();

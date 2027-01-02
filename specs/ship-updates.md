@@ -139,3 +139,11 @@ cell, one edit flag and four UTF-8 lines up to 96 UTF-16 code units each.
 Reject malformed, trailing and out-of-range input. Transmit plain text
 only. Server requests open a local editor. Accept one filtered reply per
 verified interaction while the same sign and ship remain in reach.
+
+### Spawner preview
+
+Send optional spawner_v1 updates scoped to the visible ship UUID and local
+cell. Send only an active bit and a bounded registry name. Empty names
+clear previews. Refresh on bootstrap and configuration or activity changes.
+Never transmit arbitrary entity tags. Render a detached miniature with
+the local ship transform and discard it at session end.
