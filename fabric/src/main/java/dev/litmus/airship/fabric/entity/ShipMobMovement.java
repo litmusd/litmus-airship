@@ -35,6 +35,7 @@ public final class ShipMobMovement {
             if (!mob.isAlive() || mob.noPhysics || mob.isPassenger() || mob.isSleeping()) continue;
             var movement = nearby.computeIfAbsent(mob, m -> new ShipPlayerMovement());
             keep.add(mob);
+            if (movement.navigation==null) movement.navigation = new ShipMobNavigation();
             ((ShipPlayerMovement.Holder)mob).airship$setMovement(movement);
             boolean riding = movement.supported();
             movement.prepare(mob,pose,mode,blocks);

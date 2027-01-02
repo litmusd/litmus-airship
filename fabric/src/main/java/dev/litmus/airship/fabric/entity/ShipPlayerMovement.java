@@ -18,6 +18,9 @@ public final class ShipPlayerMovement {
     }
 
     private ShipAttachment attachment;
+    ShipMobNavigation navigation;
+    ShipPose pose() { return current; }
+    ShipCollisionService deck() { return deck; }
     private ShipPose previous;
     private WorldPos projected;
     private ShipCollisionService deck;

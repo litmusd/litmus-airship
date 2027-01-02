@@ -142,3 +142,8 @@ boarding. Exclude passengers and clear bindings on departure or stop.
 Apply ship liquid depth and sealed cabin checks to living mobs. Carry XP
 orbs by the dropped item path. Keep vanilla identity, breeding, taming,
 equipment and damage. Natural Shipyard spawning remains disabled.
+
+Route grounded attack targets and assigned workstations on the same
+deck layer through supported local cells with mob-sized clearance. Cache
+local waypoints across turns, recheck the next cell, and let vanilla move
+control handle velocity. Reject ordinary melee through a ship wall.
