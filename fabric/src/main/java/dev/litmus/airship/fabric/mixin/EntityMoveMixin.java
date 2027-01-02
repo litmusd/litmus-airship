@@ -18,6 +18,13 @@ abstract class EntityMoveMixin implements ShipPlayerMovement.Holder {
     @Unique private ShipPlayerMovement airship$movement;
     @Shadow protected Object2DoubleMap<TagKey<Fluid>> fluidHeight;
 
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(
+            method={"updateFluidHeightAndDoFluidPushing","updateFluidOnEyes"},at=@At(value="INVOKE",
+            target="Lnet/minecraft/world/level/Level;getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;"))
+    private net.minecraft.world.level.material.FluidState airship$exterior(net.minecraft.world.level.material.FluidState state) {
+        return ShipPlayerMovement.exterior((Entity)(Object)this,state);
+    }
+
     @ModifyReturnValue(method="updateFluidHeightAndDoFluidPushing",at=@At("RETURN"))
     private boolean airship$fluid(boolean vanilla, TagKey<Fluid> tag, double speed) {
         return ShipPlayerMovement.fluid((Entity)(Object)this,vanilla,tag,fluidHeight);

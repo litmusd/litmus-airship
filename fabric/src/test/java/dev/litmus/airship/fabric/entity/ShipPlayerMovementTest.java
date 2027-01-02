@@ -8,6 +8,21 @@ import static org.junit.jupiter.api.Assertions.*;
 import static dev.litmus.airship.core.entity.ShipAttachmentState.*;
 
 class ShipPlayerMovementTest {
+    @Test void onlySealedCabinsExcludeOverlappingWorldLiquid() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        ShipCollisionService.BlocksAt cabin = (x,y,z) ->
+                x==0 && z==0 && (y==1 || y==2) ? air : stone;
+        var point = new LocalPos(.5,1,.5);
+        assertTrue(ShipPlayerMovement.sealed(cabin,point));
+        assertFalse(ShipPlayerMovement.sealed(cabin,new LocalPos(.5,4,.5)));
+        assertFalse(ShipPlayerMovement.sealed((x,y,z) -> x==0 && z==0 && y==0
+                ? air : cabin.get(x,y,z),point));
+        assertFalse(ShipPlayerMovement.sealed((x,y,z) -> air,point));
+    }
+
     @Test void waterDepthUsesStackedFluidAndClipsToTheSlot() {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();

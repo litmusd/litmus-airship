@@ -248,6 +248,37 @@ public final class ShipPlayerMovement {
         }
     }
 
+    // World liquid still exists behind a projected hull. Suppress its push and eye
+    // contact only inside an enclosed compartment. Local depth is applied separately.
+    static boolean sealed(ShipCollisionService.BlocksAt blocks, LocalPos point) {
+        var start = net.minecraft.core.BlockPos.containing(point.x(),point.y(),point.z());
+        var pending = new java.util.ArrayDeque<net.minecraft.core.BlockPos>();
+        var visited = new java.util.HashSet<net.minecraft.core.BlockPos>();
+        pending.add(start);
+        while (!pending.isEmpty()) {
+            var p = pending.remove();
+            if (!visited.add(p)) continue;
+            int x=p.getX(), y=p.getY(), z=p.getZ();
+            if (x < -8 || x>=8 || z < -8 || z>=8 || y<0 || y>=4) return false;
+            var state = blocks.get(x,y,z);
+            if (!state.isAir() && !(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)) {
+                if (p.equals(start)) return false;
+                continue;
+            }
+            for (var face : net.minecraft.core.Direction.values()) pending.add(p.relative(face));
+        }
+        return true;
+    }
+
+    public static net.minecraft.world.level.material.FluidState exterior(Entity entity,
+            net.minecraft.world.level.material.FluidState state) {
+        if (state.isEmpty() || !(entity instanceof Player player)) return state;
+        var m = ((Holder)player).airship$getMovement();
+        if (m==null || m.deck==null || m.current==null) return state;
+        var feet = m.current.toLocal(new WorldPos(player.getX(),player.getY()+.001,player.getZ()));
+        return sealed(m.deck.blocks(),feet) ? net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState() : state;
+    }
+
     static double depth(ShipCollisionService.BlocksAt blocks, LocalPos point, double height,
                         net.minecraft.world.level.material.Fluid fluid) {
         int x = (int)Math.floor(point.x()), z = (int)Math.floor(point.z());

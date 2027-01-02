@@ -47,12 +47,55 @@ The guard now consumes vanilla's resolved list after head removal.
 Pour water into a basin. Pick the source back up with an empty bucket.
 Fill a lower slab, then mine it and check the remaining water. Swim in
 two stacked sources and check the air meter. Test lava against water.
-At an edge expect falling droplets without a permanent overworld source.
+At an edge expect a real stream that falls into the overworld. Use an
+isolated test site. Water and lava can damage the surroundings.
 
 Loopback tests confirmed pouring, collection, sideways spread, obsidian
 formation and an empty cell outside the edge. Vanilla flow preferred the
 open edge over an inward cell. Client liquid meshes and swimming still need
 a graphical check. Body and eye depth use the player's center column.
+
+### Bidirectional flow (0B-17)
+
+The server samples exposed faces every five ticks, keeping the source in
+its original space. Ordinary fluid ticks handle spreading, reactions and
+decay. Each space can still generate sources under its own vanilla rules.
+A recently supplied outlet ignores returning flow of the same type for
+eight fluid tick intervals. New sources bypass this delay.
+
+1. Place water at the east edge between three solid blocks so it can
+   spill only east. Confirm moving water outside and falling water below.
+   Run `/litmus_airship sync yaw 90`, wait for the turn to finish and
+   verify the stream follows. Collect the source. Allow several seconds
+   for the remaining stream to decay. Also try stopping the run.
+2. Repeat with lava, allowing more time. Put a water source beside the
+   lava outlet and check for obsidian. Try an external lava source at
+   an empty side opening and verify that only flowing lava enters.
+3. Put a solid roof above a hollow compartment. Direct an external
+   waterfall onto the roof. Open a hole and repair it. Check that the
+   cabin stays dry when sealed and drains after the repair.
+4. In a disposable pool, surround a hollow stone cabin with source water.
+   Breach its floor below the waterline and inspect the interior. Repair
+   the hole and check that the ocean sources remain. Test air supply in
+   survival with a second operator ready to close the hole.
+5. Start far from spawn with the outlet loaded. Leave the area and use
+   `execute if loaded` at the old outlet. Check the session remains active
+   without forcing the destination chunk to stay loaded.
+
+Loopback tests verified water leaving as level 1, falling as level 8,
+a 90° turn with unchanged ship geometry, delayed drainage after source
+removal and drainage on stop. Lava crossed both ways at level 2 and a
+water source solidified ship lava into obsidian. A submerged floor breach
+admitted water. The player air reading in a submerged cabin went from
+300 to 266 after a roof breach and returned to 300 after repair. A distant
+outlet unloaded while its session was active. An edit while terrain was
+unavailable triggered the existing unsafe geometry stop.
+
+The boundary samples cell centers. It transfers through air and liquid
+cells only. Partial blocks and waterlogging across the boundary need more
+coverage. The external water remains in the overworld behind a sealed
+hull. Player body and eye contact are filtered, but rendering through
+the hull and effects on other entities still need separate checks.
 
 ## TNT and fire
 
@@ -115,7 +158,7 @@ command blocks, end portal frame, jigsaw, spawner, structure block and
 structure void. This audit does not exercise every item placement, use,
 drop, renderer or interaction with mobs.
 
-Bed sleeping and respawn are pending. Overflow is a droplet effect only.
+Bed sleeping and respawn are pending.
 Special dispenser actions beyond the supported output list remain guarded.
 Detached client models do not reproduce every animation, orientation or
 banner pattern. Verify client visuals, swimming, slopes, specialty cart

@@ -152,6 +152,8 @@ Recheck supplies on movement, repair and removal. Ignore recent outflow
 on re-entry, let unsupported streams drain through vanilla ticks, and never
 erase a player's replacement block. Skip missing terrain without loading it.
 Sample the projected player body and eye separately for vanilla swimming.
+Inside a sealed air compartment, ignore overlapping overworld liquid for
+player eye and body contact, including current push. Keep local fluid contact.
 
 ### TNT and fire
 
