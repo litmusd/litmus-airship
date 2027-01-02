@@ -42,7 +42,14 @@ public final class ShipOutput {
     public static void capture(ServerLevel level, Entity entity, CallbackInfoReturnable<Boolean> ci) {
         if (level.dimension()!=ShipyardLevel.KEY) return;
         var output = ShipyardProbe.of(level).output;
-        if (!output.capturing) return;
+        if (!output.capturing) {
+            if (entity instanceof net.minecraft.world.entity.item.PrimedTnt || entity instanceof ItemEntity) {
+                var run = ShipAutomation.run(level);
+                if (run!=null && ShipAutomation.index(entity.blockPosition())>=0)
+                    ci.setReturnValue(project(level,entity,run));
+            }
+            return;
+        }
         output.pending = entity;
         ci.setReturnValue(true);
     }
@@ -53,7 +60,7 @@ public final class ShipOutput {
         if (ShipAutomation.index(source.getPos())<0) return stack;
         var run = ShipAutomation.run(level);
         if (run==null) return stack;
-        if (behavior.getClass()!=DefaultDispenseItemBehavior.class && !projectile(stack.getItem())) {
+        if (!stack.is(Items.TNT) && behavior.getClass()!=DefaultDispenseItemBehavior.class && !projectile(stack.getItem())) {
             var world = level.getServer().overworld();
             var center = ShipAutomation.pose(run);
             for (var player : world.players())
@@ -68,32 +75,36 @@ public final class ShipOutput {
         try {
             var remaining = behavior.dispense(source,stack.copy());
             var entity = output.pending;
-            if (!(entity instanceof ItemEntity || entity instanceof Projectile)) return stack;
-            var pose = ShipAutomation.pose(run);
-            var local = new LocalPos(entity.getX()-8,entity.getY()-128,entity.getZ()-8);
-            var point = pose.toWorld(local);
-            var world = level.getServer().overworld();
-            var pos = BlockPos.containing(point.x(),point.y(),point.z());
-            if (!world.isInWorldBounds(pos) || !world.getWorldBorder().isWithinBounds(pos)
-                    || world.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)==null) return stack;
-            var projected = entity.getType().create(world);
-            if (projected==null) return stack;
-            projected.restoreFrom(entity);
-            projected.moveTo(point.x(),point.y(),point.z(),
-                    entity.getYRot()-(float)Math.toDegrees(pose.yaw()),entity.getXRot());
-            var v = entity.getDeltaMovement();
-            var velocity = VelocityTransfer.releaseVelocity(ShipPlayerMovement.motion(pose,pose,run.motion()),
-                    local,new LocalVel(v.x,v.y,v.z));
-            projected.setDeltaMovement(velocity.x(),velocity.y(),velocity.z());
-            if (projected instanceof AbstractHurtingProjectile fire) {
-                var power = pose.toWorld(new LocalVec(fire.xPower,fire.yPower,fire.zPower));
-                fire.xPower = power.x();
-                fire.zPower = power.z();
-            }
-            return world.addFreshEntity(projected) ? remaining : stack;
+            if (!(entity instanceof ItemEntity || entity instanceof Projectile || entity instanceof net.minecraft.world.entity.item.PrimedTnt)) return stack;
+            return project(level,entity,run) ? remaining : stack;
         } finally {
             output.pending = null;
             output.capturing = false;
         }
+    }
+
+    private static boolean project(ServerLevel level, Entity entity, SyncRun<net.minecraft.server.level.ServerPlayer> run) {
+        var pose = ShipAutomation.pose(run);
+        var local = new LocalPos(entity.getX()-8,entity.getY()-128,entity.getZ()-8);
+        var point = pose.toWorld(local);
+        var world = level.getServer().overworld();
+        var pos = BlockPos.containing(point.x(),point.y(),point.z());
+        if (!world.isInWorldBounds(pos) || !world.getWorldBorder().isWithinBounds(pos)
+                || world.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)==null) return false;
+        var projected = entity.getType().create(world);
+        if (projected==null) return false;
+        projected.restoreFrom(entity);
+        projected.moveTo(point.x(),point.y(),point.z(),
+                entity.getYRot()-(float)Math.toDegrees(pose.yaw()),entity.getXRot());
+        var v = entity.getDeltaMovement();
+        var velocity = VelocityTransfer.releaseVelocity(ShipPlayerMovement.motion(pose,pose,run.motion()),
+                local,new LocalVel(v.x,v.y,v.z));
+        projected.setDeltaMovement(velocity.x(),velocity.y(),velocity.z());
+        if (projected instanceof AbstractHurtingProjectile fire) {
+            var power = pose.toWorld(new LocalVec(fire.xPower,fire.yPower,fire.zPower));
+            fire.xPower = power.x();
+            fire.zPower = power.z();
+        }
+        return world.addFreshEntity(projected);
     }
 }

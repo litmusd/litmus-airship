@@ -6,6 +6,10 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import dev.litmus.airship.fabric.sync.DeckPalette;
 import net.minecraft.world.level.material.FluidState;
 
 public final class ShipFlow {
@@ -21,5 +25,21 @@ public final class ShipFlow {
                     24,.24,.12,.24,.02);
         }
         return true;
+    }
+
+    public static boolean blocked(Level level, BlockPos pos, BlockState next) {
+        if (level.dimension()!=ShipyardLevel.KEY || !(level instanceof ServerLevel yard)) return false;
+        int index = ShipAutomation.index(pos);
+        if (index<0) return next.getBlock() instanceof BaseFireBlock || !next.getFluidState().isEmpty();
+        if (!(next.is(Blocks.STONE) || next.is(Blocks.OBSIDIAN) || next.is(Blocks.COBBLESTONE)
+                || next.is(Blocks.BASALT)) || !(level.getBlockState(pos).getBlock() instanceof LiquidBlock)) return false;
+        var run = ShipAutomation.run(yard);
+        if (run==null) return false;
+        var world = yard.getServer().overworld();
+        var terrain = new dev.litmus.airship.fabric.entity.LoadedTerrain(world,
+                net.minecraft.world.phys.shapes.CollisionContext.empty());
+        int code = DeckPalette.index(next);
+        return !ShipEditor.clear(world,ShipAutomation.pose(run),index,code)
+                || Hull.check(Hull.parts(index,code),run.sample(),run.sample(),terrain::shapes)!=null;
     }
 }
