@@ -16,3 +16,15 @@ Dedicated loopback tests verified a player push, a blocked terrain push,
 an edge refusal, a sticky gold pull and a slime side branch moving both ways.
 Resolving before the retracting head was removed broke the first pull test.
 The guard now consumes vanilla's resolved list after head removal.
+
+## Fluids
+
+Pour water into a basin. Pick the source back up with an empty bucket.
+Fill a lower slab, then mine it and check the remaining water. Swim in
+two stacked sources and check the air meter. Test lava against water.
+At an edge expect falling droplets without a permanent overworld source.
+
+Loopback tests confirmed pouring, collection, sideways spread, obsidian
+formation and an empty cell outside the edge. Vanilla flow preferred the
+open edge over an inward cell. Client liquid meshes and swimming still need
+a graphical check. Body and eye depth use the player's center column.

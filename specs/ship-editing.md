@@ -13,7 +13,7 @@ The server independently checks the target and chooses the held item.
 Phase 0B-8 accepts main-hand dry vanilla building states in DeckPalette.
 These include ordinary plain cubes (cobblestone, wool, planks and bricks),
 glass, pillars, slabs, stairs, fences, torches and lanterns. Keep piston heads
-read-only. Reject falling blocks, fluids and unadapted block entities. Show a rate-limited
+read-only. Reject falling blocks and unadapted block entities. Show a rate-limited
 action bar reason for unsupported materials or invalid placement.
 
 Resolve pillar axes, slab halves and merges, stair direction and corners,
@@ -73,7 +73,7 @@ exist. Reject ship edits while a menu is open. Ordinary menus retain their
 vanilla validity logic.
 
 Render chests as detached block entities under the shared frame
-transform. Reject waterlogged placement. Before removing a chest,
+transform. Preserve waterlogging and return the source on removal. Before removing a chest,
 retain its contents and rollback data. Restore the block entity on write
 failure. On success, emit its contents once at the overworld position with
 normal pickup delay and block drop rules.
@@ -137,3 +137,11 @@ on successful spawn in loaded space. Allow ordinary item ejection, arrows,
 eggs, snowballs, experience bottles, splash and lingering potions and fire
 charges. Decline other special dispenser actions with an action bar message.
 Keep the surrounding Shipyard void clear of foreign circuits and inventories.
+
+### Fluids
+
+Target source cells with empty buckets. Apply pickup and waterlogging in
+storage with the vanilla bucket result. Render liquid layers separately.
+Run fluid ticks in the fixture and cut off spread at the slot edge. Represent
+overflow with falling water particles without writing overworld sources.
+Sample the projected player body and eye separately for vanilla swimming.

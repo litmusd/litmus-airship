@@ -247,4 +247,35 @@ public final class ShipPlayerMovement {
             player.setDeltaMovement(released.x(), released.y(), released.z());
         }
     }
+
+    static double depth(ShipCollisionService.BlocksAt blocks, LocalPos point, double height,
+                        net.minecraft.world.level.material.Fluid fluid) {
+        int x = (int)Math.floor(point.x()), z = (int)Math.floor(point.z());
+        if (x < -8 || x>=8 || z < -8 || z>=8) return 0;
+        double depth = 0;
+        for (int y=Math.max(0,(int)Math.floor(point.y()));y<4 && y<point.y()+height;y++) {
+            var f = blocks.get(x,y,z).getFluidState();
+            if (f.isEmpty() || !f.getType().isSame(fluid)) continue;
+            var above = y<3 ? blocks.get(x,y+1,z).getFluidState() : null;
+            double h = above!=null && f.getType().isSame(above.getType()) ? 1 : f.getOwnHeight();
+            depth = Math.max(depth,y+h-point.y());
+        }
+        return depth;
+    }
+
+    public static boolean fluid(Entity entity, boolean vanilla,
+            net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> tag,
+            it.unimi.dsi.fastutil.objects.Object2DoubleMap<net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>> heights) {
+        if (vanilla || !(entity instanceof Player player)) return vanilla;
+        var m = ((Holder)player).airship$getMovement();
+        if (m==null || m.deck==null || m.current==null) return false;
+        var p = m.current.toLocal(new WorldPos(player.getX(),heights==null ? player.getEyeY()-.111 : player.getY(),player.getZ()));
+        var fluid = tag==net.minecraft.tags.FluidTags.WATER ? net.minecraft.world.level.material.Fluids.WATER
+                : tag==net.minecraft.tags.FluidTags.LAVA ? net.minecraft.world.level.material.Fluids.LAVA : null;
+        if (fluid==null) return false;
+        double amount = depth(m.deck.blocks(),p,heights==null ? .001 : player.getBbHeight(),fluid);
+        if (amount<=0) return false;
+        if (heights!=null) heights.put(tag,amount);
+        return true;
+    }
 }

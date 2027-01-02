@@ -6,6 +6,9 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.material.Fluid;
+import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -13,6 +16,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Entity.class)
 abstract class EntityMoveMixin implements ShipPlayerMovement.Holder {
     @Unique private ShipPlayerMovement airship$movement;
+    @Shadow protected Object2DoubleMap<TagKey<Fluid>> fluidHeight;
+
+    @ModifyReturnValue(method="updateFluidHeightAndDoFluidPushing",at=@At("RETURN"))
+    private boolean airship$fluid(boolean vanilla, TagKey<Fluid> tag, double speed) {
+        return ShipPlayerMovement.fluid((Entity)(Object)this,vanilla,tag,fluidHeight);
+    }
+
+    @ModifyReturnValue(method="isEyeInFluid",at=@At("RETURN"))
+    private boolean airship$eye(boolean vanilla, TagKey<Fluid> tag) {
+        return ShipPlayerMovement.fluid((Entity)(Object)this,vanilla,tag,null);
+    }
 
     @ModifyReturnValue(method = "collide", at = @At("RETURN"))
     private Vec3 airship$clip(Vec3 vanilla) {

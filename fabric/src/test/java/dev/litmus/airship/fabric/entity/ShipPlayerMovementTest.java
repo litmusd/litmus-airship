@@ -8,6 +8,14 @@ import static org.junit.jupiter.api.Assertions.*;
 import static dev.litmus.airship.core.entity.ShipAttachmentState.*;
 
 class ShipPlayerMovementTest {
+    @Test void waterDepthUsesStackedFluidAndClipsToTheSlot() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        ShipCollisionService.BlocksAt blocks = (x,y,z) -> (y<3 ? net.minecraft.world.level.block.Blocks.WATER
+                : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState();
+        assertEquals(1+8.0/9,ShipPlayerMovement.depth(blocks,new LocalPos(0,1,0),2,net.minecraft.world.level.material.Fluids.WATER),1e-6);
+        assertEquals(0,ShipPlayerMovement.depth(blocks,new LocalPos(8,1,0),2,net.minecraft.world.level.material.Fluids.WATER));
+    }
     @Test void crouchChecksTheProposedFootprintAcrossTurnsAndOpenings() {
         var deck = new ShipCollisionService((x,y,z) ->
                 DeckPalette.state(y==0 && (x!=2 || z!=2) ? 0 : 4),.3,1.5,.6);
