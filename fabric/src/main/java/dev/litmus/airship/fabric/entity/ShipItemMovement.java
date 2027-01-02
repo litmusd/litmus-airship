@@ -25,7 +25,7 @@ public final class ShipItemMovement {
         var keep = new HashSet<UUID>();
         var before = previous==null ? pose : previous;
         for (var item : world.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,area,
-                e -> e instanceof ItemEntity || e instanceof net.minecraft.world.entity.item.PrimedTnt)) {
+                e -> e instanceof ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb || e instanceof net.minecraft.world.entity.item.PrimedTnt)) {
             if (!item.isAlive() || item.isPassenger() || item.noPhysics || item.isInWater()
                     || item.isInLava() || item.isNoGravity() || item.tickCount==0) continue;
             var deck = new ShipCollisionService(blocks,item.getBbWidth()*.5,item.getBbHeight(),0);

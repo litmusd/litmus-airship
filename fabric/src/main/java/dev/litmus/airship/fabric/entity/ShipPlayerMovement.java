@@ -28,11 +28,11 @@ public final class ShipPlayerMovement {
     private float renderTurn;
     private boolean docked;
 
-    boolean external(Player player) {
+    boolean external(LivingEntity player) {
         return deck!=null && (attachment==null || !eligible(player));
     }
 
-    net.minecraft.world.phys.Vec3 clipExternal(Player player, net.minecraft.world.phys.Vec3 delta) {
+    net.minecraft.world.phys.Vec3 clipExternal(LivingEntity player, net.minecraft.world.phys.Vec3 delta) {
         var start = position(player);
         var body = new ShipCollisionService(deck.blocks(),player.getBbWidth()*.5,player.getBbHeight(),0);
         var result = ShipExternalCollision.clip(body,current,start,delta);
@@ -107,12 +107,13 @@ public final class ShipPlayerMovement {
         ((Holder) player).airship$setMovement(movement);
     }
 
-    public void prepare(Player player, ShipPose pose, ProbeMotion mode, ShipCollisionService.BlocksAt blocks) {
+    public void prepare(LivingEntity player, ShipPose pose, ProbeMotion mode, ShipCollisionService.BlocksAt blocks) {
         current = pose;
         this.mode = mode;
         deck = new ShipCollisionService(blocks, player.getBbWidth() * .5,
                 player.getBbHeight(), player.maxUpStep());
-        if (previous == null || player.level.isClientSide) previousY = player.getY();
+        if (player instanceof Mob) previousY = player.yo;
+        else if (previous == null || player.level.isClientSide) previousY = player.getY();
     }
 
     public static void afterMove(Entity entity, MoverType type, ShipPlayerMovement movement) {
@@ -129,13 +130,15 @@ public final class ShipPlayerMovement {
         return !movement.deck.supports(movement.current.toLocal(position(player)));
     }
 
-    private static boolean eligible(Player p) {
+    private static boolean eligible(LivingEntity entity) {
+        if (entity instanceof Mob mob) return ShipMobMovement.walking(mob);
+        if (!(entity instanceof Player p)) return false;
         return p.level.dimension() == Level.OVERWORLD && p.isAlive() && !p.isSpectator()
                 && !p.isPassenger() && !p.getAbilities().flying && !p.isFallFlying()
                 && !p.isSleeping() && !p.noPhysics;
     }
 
-    private static WorldPos position(Player p) {
+    private static WorldPos position(LivingEntity p) {
         return new WorldPos(p.getX(), p.getY(), p.getZ());
     }
 
@@ -210,7 +213,7 @@ public final class ShipPlayerMovement {
         return next;
     }
 
-    public void apply(Player player) {
+    public void apply(LivingEntity player) {
         if (!eligible(player)) {
             attachment = null;
             return;
@@ -223,7 +226,7 @@ public final class ShipPlayerMovement {
         var next = advance(deck, current, position(player), previousY, terrain);
         previousY = player.getY();
         if (next == null) return;
-        if (!player.level.isClientSide && old != next.state())
+        if (player instanceof Player && !player.level.isClientSide && old != next.state())
             LitmusAirshipMod.LOGGER.info("Deck {} -> {} at {}", old, next.state(), next.feet());
         player.setPos(projected.x(), projected.y(), projected.z());
         player.setOnGround(supported() || docked);
@@ -272,7 +275,7 @@ public final class ShipPlayerMovement {
 
     public static net.minecraft.world.level.material.FluidState exterior(Entity entity,
             net.minecraft.world.level.material.FluidState state) {
-        if (state.isEmpty() || !(entity instanceof Player player)) return state;
+        if (state.isEmpty() || !(entity instanceof LivingEntity player)) return state;
         var m = ((Holder)player).airship$getMovement();
         if (m==null || m.deck==null || m.current==null) return state;
         var feet = m.current.toLocal(new WorldPos(player.getX(),player.getY()+.001,player.getZ()));
@@ -297,7 +300,7 @@ public final class ShipPlayerMovement {
     public static boolean fluid(Entity entity, boolean vanilla,
             net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> tag,
             it.unimi.dsi.fastutil.objects.Object2DoubleMap<net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>> heights) {
-        if (vanilla || !(entity instanceof Player player)) return vanilla;
+        if (vanilla || !(entity instanceof LivingEntity player)) return vanilla;
         var m = ((Holder)player).airship$getMovement();
         if (m==null || m.deck==null || m.current==null) return false;
         var p = m.current.toLocal(new WorldPos(player.getX(),heights==null ? player.getEyeY()-.111 : player.getY(),player.getZ()));

@@ -132,3 +132,13 @@ hull and loaded world shapes. Plan all pushes before applying any. If one
 fails, hold the last safe pose without damage. A successful push preserves
 the player's heading and flight state. Attached riders keep their existing
 movement path. This probe covers subscribed players only.
+
+## Ship creatures
+
+Bind nearby overworld mobs to the server run only. Carry grounded mobs
+using their actual dimensions and step height. Rotate their headings and
+release surface velocity once on departure. Flying mobs collide without
+boarding. Exclude passengers and clear bindings on departure or stop.
+Apply ship liquid depth and sealed cabin checks to living mobs. Carry XP
+orbs by the dropped item path. Keep vanilla identity, breeding, taming,
+equipment and damage. Natural Shipyard spawning remains disabled.

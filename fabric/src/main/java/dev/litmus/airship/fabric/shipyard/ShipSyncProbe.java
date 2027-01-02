@@ -32,6 +32,7 @@ final class ShipSyncProbe {
     final ShipSigns signs = new ShipSigns();
     final ShipFluidBoundary fluids = new ShipFluidBoundary();
     SyncRun<ServerPlayer> currentRun() { return active; }
+    private final dev.litmus.airship.fabric.entity.ShipMobMovement mobs = new dev.litmus.airship.fabric.entity.ShipMobMovement();
     private final ShipItemMovement items = new ShipItemMovement();
 
     private final Map<ServerPlayer, ShipPlayerMovement> riders = new HashMap<>();
@@ -273,6 +274,8 @@ final class ShipSyncProbe {
             movePlayers();
             ShipAutomation.pressPlates(yard.readyChunk(),active);
             var sample = active.sample();
+            mobs.tick(yard.readyChunk().getLevel().getServer().overworld(),ShipAutomation.pose(active),active.motion(),
+                    (x,y,z) -> DeckPalette.state(active.image().get(ShipImage.index(x,y,z))));
             items.tick(yard.readyChunk().getLevel().getServer().overworld(),
                     new ShipPose(sample.x(),sample.y(),sample.z(),sample.yaw()),active.motion(),
                     (x,y,z) -> DeckPalette.state(active.image().get(ShipImage.index(x,y,z))));
@@ -290,6 +293,7 @@ final class ShipSyncProbe {
             LitmusAirshipMod.LOGGER.info("Stopping {}", active.status());
             active.stop();
             openLids = Set.of();
+            mobs.clear();
             items.clear();
             active = null;
             rails.clear();

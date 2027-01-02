@@ -57,7 +57,8 @@ public final class ShipExternalCollision {
     }
 
     public static Vec3 constrain(Entity entity, Vec3 delta) {
-        if (!(entity instanceof Player player) || !physical(player) || delta.lengthSqr()==0) return delta;
+        if (!(entity instanceof net.minecraft.world.entity.LivingEntity player) || delta.lengthSqr()==0
+                || player instanceof Player p && !physical(p) || player.isPassenger() || player.noPhysics) return delta;
         var movement = ((ShipPlayerMovement.Holder)entity).airship$getMovement();
         if (movement==null || !movement.external(player)) return delta;
         return movement.clipExternal(player,delta);
