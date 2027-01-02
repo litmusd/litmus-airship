@@ -62,6 +62,18 @@ record ShipInteractionContext(ServerPlayer player, LevelChunk chunk, ShipPose po
         if (i<0) throw new IllegalArgumentException("Outside the 16 × 4 × 16 ship volume");
         if (image.get(i)!=ShipImage.AIR && !(DeckPalette.state(image.get(i)).getBlock() instanceof LiquidBlock)) throw new IllegalArgumentException("Ship cell is occupied");
         var context = new Placement();
+        if (target.face().getAxis().isHorizontal()) {
+            if (block instanceof BannerBlock || block instanceof StandingSignBlock || block instanceof CeilingHangingSignBlock || block instanceof SkullBlock) {
+                var item = block.asItem();
+                for (var candidate : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+                    if (candidate.asItem()==item && (candidate instanceof WallBannerBlock || candidate instanceof WallSignBlock
+                            || candidate instanceof WallHangingSignBlock || candidate instanceof WallSkullBlock)) {
+                        block = candidate;
+                        break;
+                    }
+                }
+            }
+        }
         if (!context.getClickedPos().equals(SyncDeckFixture.position(chunk,i)))
             throw new IllegalArgumentException("Cannot replace this ship block");
         var state = block.getStateForPlacement(context);

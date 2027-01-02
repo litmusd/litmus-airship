@@ -95,6 +95,7 @@ public final class DeckPalette {
                 || state.is(Blocks.REDSTONE_TORCH) || state.is(Blocks.REDSTONE_WALL_TORCH)) return true;
         if (state.is(Blocks.TRIPWIRE) || state.is(Blocks.TRIPWIRE_HOOK) || state.is(Blocks.SPONGE)
                 || state.is(Blocks.TURTLE_EGG) || state.is(Blocks.FROGSPAWN) || state.is(Blocks.POWDER_SNOW)) return true;
+        if (block instanceof AbstractBannerBlock || block instanceof AbstractSkullBlock) return true;
         if (block instanceof BedBlock || block instanceof TallGrassBlock) return true;
         if (state.hasBlockEntity() || block.asItem()==Items.AIR
                 || state.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,

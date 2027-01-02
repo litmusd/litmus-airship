@@ -220,6 +220,12 @@ final class ShipEditor {
             }
             if (entity instanceof RandomizableContainerBlockEntity loot) loot.unpackLootTable(player);
             saved = entity.saveWithoutMetadata();
+            if (entity instanceof BannerBlockEntity banner) packed = banner.getItem();
+            if (entity instanceof SkullBlockEntity skull && skull.getOwnerProfile()!=null) {
+                packed = new ItemStack(Items.PLAYER_HEAD);
+                packed.addTagElement("SkullOwner",net.minecraft.nbt.NbtUtils.writeGameProfile(
+                        new net.minecraft.nbt.CompoundTag(),skull.getOwnerProfile()));
+            }
             if (entity instanceof ShulkerBoxBlockEntity box) {
                 packed = new ItemStack(old.getBlock());
                 box.saveToItem(packed);
@@ -255,6 +261,13 @@ final class ShipEditor {
         }
         // Notify only after all dependent cells are in their final positions.
         var level = chunk.getLevel();
+        if (request.place() && chunk.getBlockEntity(storage) instanceof BannerBlockEntity banner) {
+            banner.fromItem(stack);
+            banner.setChanged();
+        }
+        if (request.place() && chunk.getBlockEntity(storage) instanceof SkullBlockEntity skull
+                && stack.is(Items.PLAYER_HEAD) && stack.hasTag() && stack.getTag().contains("SkullOwner",10))
+            skull.setOwner(net.minecraft.nbt.NbtUtils.readGameProfile(stack.getTag().getCompound("SkullOwner")));
         if (request.place() && chunk.getBlockEntity(storage) instanceof ShulkerBoxBlockEntity box) {
             BlockItem.updateCustomBlockEntityTag(level,player,storage,stack);
             if (stack.hasCustomHoverName()) box.setCustomName(stack.getHoverName());
