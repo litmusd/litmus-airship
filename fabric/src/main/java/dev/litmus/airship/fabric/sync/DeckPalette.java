@@ -68,7 +68,7 @@ public final class DeckPalette {
                 || state.is(Blocks.BARREL) || state.is(Blocks.HOPPER) || state.is(Blocks.BREWING_STAND)
                 || state.getBlock() instanceof AbstractFurnaceBlock || state.is(Blocks.SMITHING_TABLE)
                 || state.getBlock() instanceof AnvilBlock
-                || state.is(Blocks.CHEST) && state.getFluidState().isEmpty();
+                || state.is(Blocks.CHEST);
     }
 
     private static boolean buildingState(BlockState state) {
@@ -77,7 +77,7 @@ public final class DeckPalette {
                 || state.is(Blocks.HONEY_BLOCK) || usable(state) || block instanceof BasePressurePlateBlock
                 || state.is(Blocks.REDSTONE_BLOCK) || state.is(Blocks.REDSTONE_LAMP) || state.is(Blocks.OBSERVER)
                 || state.is(Blocks.REDSTONE_TORCH) || state.is(Blocks.REDSTONE_WALL_TORCH)) return true;
-        if (!state.getFluidState().isEmpty() || state.hasBlockEntity() || block.asItem()==Items.AIR
+        if (state.hasBlockEntity() || block.asItem()==Items.AIR
                 || state.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
                         net.minecraft.core.BlockPos.ZERO)<0) return false;
         if (block.getClass()==Block.class)
@@ -90,7 +90,7 @@ public final class DeckPalette {
 
     public static boolean capturable(BlockState state) {
         Integer code = CODES.get(state);
-        return code!=null && (code<FIRST || state.is(Blocks.PISTON_HEAD) || buildingState(state));
+        return code!=null && (code<FIRST || state.getBlock() instanceof LiquidBlock || state.is(Blocks.PISTON_HEAD) || buildingState(state));
     }
 
     public static boolean editable(BlockState state) {

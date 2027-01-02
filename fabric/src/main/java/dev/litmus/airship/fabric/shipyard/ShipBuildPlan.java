@@ -25,7 +25,7 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
         return DeckPalette.state(image.get(ShipImage.index(p.getX(),p.getY(),p.getZ())));
     }
 
-    static ShipBuildPlan remove(ShipImage image,int i) { return change(image,i,AIR); }
+    static ShipBuildPlan remove(ShipImage image,int i) { return change(image,i,DeckPalette.state(image.get(i)).getFluidState().createLegacyBlock()); }
 
     static ShipBuildPlan place(ShipImage image, ShipTarget hit, BlockState material, double localY, Direction facing) {
         if (!DeckPalette.editable(material)) throw new IllegalArgumentException("Unsupported ship material");
@@ -36,15 +36,15 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
         if (slab && clicked.is(block)) {
             var type = clicked.getValue(SlabBlock.TYPE);
             if (face==UP && type==SlabType.BOTTOM || face==DOWN && type==SlabType.TOP)
-                return change(image,hit.index(),clicked.setValue(SlabBlock.TYPE,SlabType.DOUBLE));
+                return change(image,hit.index(),clicked.setValue(SlabBlock.TYPE,SlabType.DOUBLE).setValue(SlabBlock.WATERLOGGED,false));
         }
         int i = hit.adjacent();
         if (i<0) throw new IllegalArgumentException("Outside the 16 × 4 × 16 ship volume");
         var dest = DeckPalette.state(image.get(i));
         boolean top = face==DOWN || face!=UP && localY-ShipTarget.local(i).getY()>.5;
-        if (!dest.isAir()) {
+        if (!dest.isAir() && !(dest.getBlock() instanceof LiquidBlock)) {
             if (slab && dest.is(block) && dest.getValue(SlabBlock.TYPE)==(top ? SlabType.BOTTOM : SlabType.TOP))
-                return change(image,i,dest.setValue(SlabBlock.TYPE,SlabType.DOUBLE));
+                return change(image,i,dest.setValue(SlabBlock.TYPE,SlabType.DOUBLE).setValue(SlabBlock.WATERLOGGED,false));
             throw new IllegalArgumentException("Ship cell is occupied");
         }
         var next = material;
@@ -62,6 +62,8 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
             if (face!=UP && face!=DOWN) throw new IllegalArgumentException("Place a lantern on a floor or ceiling");
             next = material.setValue(LanternBlock.HANGING,face==DOWN);
         }
+        if (dest.is(Blocks.WATER) && next.hasProperty(BlockStateProperties.WATERLOGGED))
+            next = next.setValue(BlockStateProperties.WATERLOGGED,true);
         return change(image,i,next);
     }
 

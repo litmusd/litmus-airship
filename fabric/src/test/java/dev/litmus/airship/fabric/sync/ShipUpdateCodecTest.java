@@ -10,6 +10,11 @@ import org.junit.jupiter.api.Test;
 
 class ShipUpdateCodecTest {
     @Test void requiredFamilies() {
+        for (var liquid : List.of(Blocks.WATER,Blocks.LAVA))
+            for (var state : liquid.getStateDefinition().getPossibleStates()) {
+                assertTrue(DeckPalette.capturable(state));
+                assertFalse(DeckPalette.editable(state));
+            }
         for (var block : List.of(Blocks.CHEST,Blocks.STONE,Blocks.GOLD_BLOCK,Blocks.COBBLESTONE,Blocks.BRICKS,
                 Blocks.OAK_PLANKS,Blocks.DARK_OAK_LOG,Blocks.WHITE_WOOL,Blocks.GLASS,
                 Blocks.RED_STAINED_GLASS,Blocks.STONE_SLAB,Blocks.OAK_STAIRS,Blocks.OAK_FENCE,
@@ -20,12 +25,12 @@ class ShipUpdateCodecTest {
         for (var block : List.of(Blocks.WATER,Blocks.SAND,Blocks.POWERED_RAIL,
                 Blocks.MOVING_PISTON,Blocks.BEDROCK,Blocks.TNT))
             assertFalse(DeckPalette.editable(block.defaultBlockState()),block.toString());
-        assertFalse(DeckPalette.capturable(Blocks.CHEST.defaultBlockState().setValue(
+        assertTrue(DeckPalette.capturable(Blocks.CHEST.defaultBlockState().setValue(
                 net.minecraft.world.level.block.ChestBlock.WATERLOGGED,true)));
         assertTrue(DeckPalette.capturable(Blocks.CHEST.defaultBlockState().setValue(
                 net.minecraft.world.level.block.ChestBlock.TYPE,
                 net.minecraft.world.level.block.state.properties.ChestType.LEFT)));
-        assertFalse(DeckPalette.editable(Blocks.STONE_SLAB.defaultBlockState().setValue(
+        assertTrue(DeckPalette.editable(Blocks.STONE_SLAB.defaultBlockState().setValue(
                 net.minecraft.world.level.block.SlabBlock.WATERLOGGED,true)));
     }
     @org.junit.jupiter.api.BeforeAll static void bootstrap() {

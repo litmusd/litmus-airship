@@ -60,7 +60,7 @@ record ShipInteractionContext(ServerPlayer player, LevelChunk chunk, ShipPose po
                     +ShipTarget.local(target.index()).getY(),Direction.fromYRot(yaw));
         int i = target.adjacent();
         if (i<0) throw new IllegalArgumentException("Outside the 16 × 4 × 16 ship volume");
-        if (image.get(i)!=ShipImage.AIR) throw new IllegalArgumentException("Ship cell is occupied");
+        if (image.get(i)!=ShipImage.AIR && !(DeckPalette.state(image.get(i)).getBlock() instanceof LiquidBlock)) throw new IllegalArgumentException("Ship cell is occupied");
         var context = new Placement();
         if (!context.getClickedPos().equals(SyncDeckFixture.position(chunk,i)))
             throw new IllegalArgumentException("Cannot replace this ship block");
