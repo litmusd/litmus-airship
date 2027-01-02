@@ -77,6 +77,10 @@ record ShipInteractionContext(ServerPlayer player, LevelChunk chunk, ShipPose po
                 && (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty())) return false;
         if (state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER))
             checkMechanism(image,state);
+        if (chunk.getBlockEntity(hit.getBlockPos()) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign) {
+            ShipyardProbe.of((net.minecraft.server.level.ServerLevel)chunk.getLevel()).sync.signs.edit(player,run.id(),target.index(),sign);
+            return true;
+        }
         var previous = player.containerMenu;
         if (state.is(Blocks.LECTERN) && player.getMainHandItem().is(net.minecraft.tags.ItemTags.LECTERN_BOOKS)
                 && LecternBlock.tryPlaceBook(player,chunk.getLevel(),hit.getBlockPos(),state,player.getMainHandItem()))

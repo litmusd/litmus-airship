@@ -29,6 +29,7 @@ final class ShipSyncProbe {
     private SyncRun<ServerPlayer> active;
     final java.util.List<net.minecraft.world.phys.AABB> pistonSweep = new java.util.ArrayList<>();
     final ShipRails rails = new ShipRails();
+    final ShipSigns signs = new ShipSigns();
     SyncRun<ServerPlayer> currentRun() { return active; }
     private final ShipItemMovement items = new ShipItemMovement();
 
@@ -80,6 +81,7 @@ final class ShipSyncProbe {
     }
 
     static void registerEdits() {
+        ShipSigns.register();
         ServerPlayNetworking.registerGlobalReceiver(MiningUpdate.CHANNEL,(server,player,handler,buf,sender) -> {
             if (buf.readableBytes()!=16) return;
             var ship = buf.readUUID();
@@ -264,6 +266,7 @@ final class ShipSyncProbe {
             if (capture.moving()==null) pistonSweep.clear();
             if (capture.moving() == null) active.tick(capture.image());
             else active.hold(capture.moving());
+            signs.update(yard,active,riders.keySet(),newViewers);
             updateLids();
             movePlayers();
             ShipAutomation.pressPlates(yard.readyChunk(),active);
@@ -288,6 +291,7 @@ final class ShipSyncProbe {
             items.clear();
             active = null;
             rails.clear();
+            signs.clear();
             pistonSweep.clear();
         }
     }
