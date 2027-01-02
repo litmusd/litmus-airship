@@ -27,6 +27,7 @@ import net.minecraft.world.level.Level;
 
 final class ShipSyncProbe {
     private SyncRun<ServerPlayer> active;
+    SyncRun<ServerPlayer> currentRun() { return active; }
     private final ShipItemMovement items = new ShipItemMovement();
 
     private final Map<ServerPlayer, ShipPlayerMovement> riders = new HashMap<>();

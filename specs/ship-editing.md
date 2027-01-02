@@ -111,3 +111,9 @@ half's inventory and drop only the removed half and its contents.
 Use the synchronized facing and chest type in the detached client renderer.
 Each half animates when either local cell has viewers. Leave item rendering
 and overworld block entities unchanged.
+
+### Automation
+
+Keep scheduled power and neighbor updates in the isolated Shipyard fixture.
+For a powered door swing check both halves at the current pose against loaded
+terrain and entities. Ignore a blocked transition until another neighbor update.
