@@ -32,12 +32,16 @@ record ShipInteractionContext(ServerPlayer player, LevelChunk chunk, ShipPose po
         }
         @Override public Direction getHorizontalDirection() { return Direction.fromYRot(yaw); }
         @Override public float getRotation() { return yaw; }
-        @Override public Direction[] getNearestLookingDirections() {
+        private Direction[] lookOrder() {
             var look = player.getViewVector(1);
             var v = pose.toLocal(new WorldVec(look.x,look.y,look.z));
             var order = Direction.values();
             java.util.Arrays.sort(order,java.util.Comparator.comparingDouble(d ->
                     -(v.x()*d.getStepX()+v.y()*d.getStepY()+v.z()*d.getStepZ())));
+            return order;
+        }
+        @Override public Direction[] getNearestLookingDirections() {
+            var order = lookOrder();
             if (!replacingClickedOnBlock()) {
                 var first = getClickedFace().getOpposite();
                 int i = java.util.Arrays.asList(order).indexOf(first);
@@ -46,7 +50,7 @@ record ShipInteractionContext(ServerPlayer player, LevelChunk chunk, ShipPose po
             }
             return order;
         }
-        @Override public Direction getNearestLookingDirection() { return getNearestLookingDirections()[0]; }
+        @Override public Direction getNearestLookingDirection() { return lookOrder()[0]; }
     }
 
     ShipBuildPlan place(ShipImage image, BlockState material) {

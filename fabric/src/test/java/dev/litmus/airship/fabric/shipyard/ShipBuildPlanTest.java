@@ -32,6 +32,18 @@ class ShipBuildPlanTest {
         return DeckPalette.state(image.get(plan.target()));
     }
 
+    @Test void removeSignalSupports() {
+        for (var block : java.util.List.of(Blocks.REPEATER,Blocks.REDSTONE_WIRE,Blocks.COMPARATOR)) {
+            var next = ShipBuildPlan.change(image,base,block.defaultBlockState()).image();
+            assertEquals(ShipImage.AIR,ShipBuildPlan.remove(next,floor).image().get(base));
+        }
+        place(floor,UP,Blocks.STONE,1,NORTH);
+        assertTrue(place(base,EAST,Blocks.REDSTONE_TORCH,1.5,NORTH).is(Blocks.REDSTONE_WALL_TORCH));
+        image = ShipBuildPlan.change(image,base-1,Blocks.STONE_BUTTON.defaultBlockState()
+                .setValue(ButtonBlock.FACING,WEST)).image();
+        assertEquals(3,ShipBuildPlan.remove(image,base).changed().size());
+    }
+
     @Test void standingWallAndHangingSupport() {
         assertTrue(place(floor,UP,Blocks.COBBLESTONE,1,NORTH).is(Blocks.COBBLESTONE));
         assertTrue(place(base,UP,Blocks.TORCH,2,NORTH).is(Blocks.TORCH));

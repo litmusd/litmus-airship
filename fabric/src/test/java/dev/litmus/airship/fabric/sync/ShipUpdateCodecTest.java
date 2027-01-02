@@ -13,10 +13,12 @@ class ShipUpdateCodecTest {
         for (var block : List.of(Blocks.CHEST,Blocks.STONE,Blocks.GOLD_BLOCK,Blocks.COBBLESTONE,Blocks.BRICKS,
                 Blocks.OAK_PLANKS,Blocks.DARK_OAK_LOG,Blocks.WHITE_WOOL,Blocks.GLASS,
                 Blocks.RED_STAINED_GLASS,Blocks.STONE_SLAB,Blocks.OAK_STAIRS,Blocks.OAK_FENCE,
-                Blocks.TORCH,Blocks.WALL_TORCH,Blocks.LANTERN,Blocks.SOUL_LANTERN))
+                Blocks.TORCH,Blocks.WALL_TORCH,Blocks.LANTERN,Blocks.SOUL_LANTERN,
+                Blocks.REDSTONE_BLOCK,Blocks.REDSTONE_WIRE,Blocks.REDSTONE_TORCH,Blocks.REDSTONE_WALL_TORCH,
+                Blocks.REPEATER,Blocks.COMPARATOR,Blocks.OBSERVER,Blocks.STONE_BUTTON,Blocks.OAK_BUTTON))
             assertTrue(DeckPalette.editable(block.defaultBlockState()),block.toString());
         for (var block : List.of(Blocks.WATER,Blocks.SAND,Blocks.DISPENSER,
-                Blocks.PISTON,Blocks.BEDROCK,Blocks.REDSTONE_TORCH))
+                Blocks.PISTON,Blocks.BEDROCK,Blocks.TNT))
             assertFalse(DeckPalette.editable(block.defaultBlockState()),block.toString());
         assertFalse(DeckPalette.capturable(Blocks.CHEST.defaultBlockState().setValue(
                 net.minecraft.world.level.block.ChestBlock.WATERLOGGED,true)));

@@ -63,6 +63,8 @@ public final class DeckPalette {
 
     public static boolean usable(BlockState state) {
         return state.getBlock() instanceof DoorBlock || state.is(Blocks.LEVER) || state.is(Blocks.CRAFTING_TABLE)
+                || state.getBlock() instanceof ButtonBlock || state.getBlock() instanceof DiodeBlock
+                || state.is(Blocks.REDSTONE_WIRE)
                 || state.is(Blocks.BARREL) || state.is(Blocks.HOPPER) || state.is(Blocks.BREWING_STAND)
                 || state.getBlock() instanceof AbstractFurnaceBlock || state.is(Blocks.SMITHING_TABLE)
                 || state.getBlock() instanceof AnvilBlock
@@ -71,7 +73,8 @@ public final class DeckPalette {
 
     private static boolean buildingState(BlockState state) {
         var block = state.getBlock();
-        if (usable(state) || state.is(Blocks.REDSTONE_LAMP)) return true;
+        if (usable(state) || state.is(Blocks.REDSTONE_BLOCK) || state.is(Blocks.REDSTONE_LAMP) || state.is(Blocks.OBSERVER)
+                || state.is(Blocks.REDSTONE_TORCH) || state.is(Blocks.REDSTONE_WALL_TORCH)) return true;
         if (!state.getFluidState().isEmpty() || state.hasBlockEntity() || block.asItem()==Items.AIR
                 || state.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
                         net.minecraft.core.BlockPos.ZERO)<0) return false;

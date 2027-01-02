@@ -183,6 +183,16 @@ final class ShipEditor {
             plan = ShipBuildPlan.remove(image,index);
         }
         var candidate = plan.image();
+        boolean piston = false, circuit = false;
+        for (int i=0;i<ShipImage.SIZE;i++) {
+            var state = DeckPalette.state(candidate.get(i));
+            piston |= state.is(Blocks.PISTON);
+            circuit |= state.isSignalSource() || state.is(Blocks.OBSERVER);
+        }
+        if (piston && circuit) {
+            hint(player,"Keep powered circuits separate from the piston fixture");
+            return;
+        }
         try {
             SyncDeckFixture.scan(i -> DeckPalette.state(candidate.get(i)));
         } catch (IllegalStateException unsafe) {
@@ -213,13 +223,13 @@ final class ShipEditor {
         AbstractFurnaceBlockEntity furnace = null;
         if (old.hasBlockEntity()) {
             var entity = chunk.getBlockEntity(storage);
-            if (!(entity instanceof Container container)) {
+            if (!(entity instanceof Container) && !(entity instanceof ComparatorBlockEntity)) {
                 hint(player,"Ship container is unavailable");
                 return;
             }
             if (entity instanceof RandomizableContainerBlockEntity loot) loot.unpackLootTable(player);
             saved = entity.saveWithoutMetadata();
-            for (int slot=0;slot<container.getContainerSize();slot++) {
+            if (entity instanceof Container container) for (int slot=0;slot<container.getContainerSize();slot++) {
                 var item = container.removeItemNoUpdate(slot);
                 if (!item.isEmpty()) contents.add(item);
             }
@@ -246,6 +256,18 @@ final class ShipEditor {
             }
             hint(player,"Ship edit failed");
             return;
+        }
+        // Notify only after all dependent cells are in their final positions.
+        var level = chunk.getLevel();
+        for (int i : plan.changed()) {
+            var p = SyncDeckFixture.position(chunk,i);
+            var previous = DeckPalette.state(image.get(i));
+            level.blockUpdated(p,previous.getBlock());
+            previous.updateIndirectNeighbourShapes(level,p,Block.UPDATE_CLIENTS);
+            var placed = level.getBlockState(p);
+            placed.updateNeighbourShapes(level,p,Block.UPDATE_CLIENTS);
+            placed.updateIndirectNeighbourShapes(level,p,Block.UPDATE_CLIENTS);
+            if (placed.hasAnalogOutputSignal()) level.updateNeighbourForOutputSignal(p,placed.getBlock());
         }
         if (furnace!=null)
             furnace.getRecipesToAwardAndPopExperience(world,new Vec3(center.x(),center.y(),center.z()));

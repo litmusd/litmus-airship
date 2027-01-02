@@ -55,7 +55,8 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
             next = material.setValue(StairBlock.FACING,facing).setValue(StairBlock.HALF,top ? Half.TOP : Half.BOTTOM);
         else if (block instanceof TorchBlock) {
             if (face==DOWN) throw new IllegalArgumentException("Torches need a floor or wall");
-            if (face!=UP) next = (block==Blocks.SOUL_TORCH ? Blocks.SOUL_WALL_TORCH : Blocks.WALL_TORCH)
+            if (face!=UP) next = (block==Blocks.REDSTONE_TORCH ? Blocks.REDSTONE_WALL_TORCH
+                    : block==Blocks.SOUL_TORCH ? Blocks.SOUL_WALL_TORCH : Blocks.WALL_TORCH)
                     .defaultBlockState().setValue(WallTorchBlock.FACING,face);
         } else if (block instanceof LanternBlock) {
             if (face!=UP && face!=DOWN) throw new IllegalArgumentException("Place a lantern on a floor or ceiling");
@@ -110,7 +111,8 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
         for (int i=0;i<cells.length;i++) {
             var state = DeckPalette.state(cells[i]);
             boolean door = state.getBlock() instanceof DoorBlock;
-            if (!door && !state.is(Blocks.LEVER)) continue;
+            if (!door && !(state.getBlock() instanceof FaceAttachedHorizontalDirectionalBlock)
+                    && !(state.getBlock() instanceof DiodeBlock) && !state.is(Blocks.REDSTONE_WIRE)) continue;
             if (door && state.getValue(DoorBlock.HALF)==DoubleBlockHalf.UPPER) continue;
             var pos = ShipTarget.local(i);
             if (origin.distManhattan(pos)>1 || view.hasMount(pos,state)) continue;
@@ -146,17 +148,18 @@ record ShipBuildPlan(int target, ShipImage image, List<Integer> changed) impleme
     }
 
     private boolean hasMount(BlockPos pos, BlockState state) {
-        var normal = state.is(Blocks.LEVER) ? switch (state.getValue(LeverBlock.FACE)) {
+        var normal = state.getBlock() instanceof FaceAttachedHorizontalDirectionalBlock ? switch (state.getValue(LeverBlock.FACE)) {
             case FLOOR -> UP;
             case CEILING -> DOWN;
             case WALL -> state.getValue(LeverBlock.FACING);
         } : UP;
         var support = pos.relative(normal.getOpposite());
+        if (state.is(Blocks.REDSTONE_WIRE) && getBlockState(support).is(Blocks.HOPPER)) return true;
         return getBlockState(support).isFaceSturdy(this,support,normal);
     }
 
     private boolean supported(BlockPos pos,BlockState s) {
-        boolean wall = s.getBlock() instanceof WallTorchBlock;
+        boolean wall = s.getBlock() instanceof WallTorchBlock || s.is(Blocks.REDSTONE_WALL_TORCH);
         var direction = wall ? s.getValue(WallTorchBlock.FACING)
                 : s.getBlock() instanceof LanternBlock && s.getValue(LanternBlock.HANGING) ? DOWN : UP;
         var support = pos.relative(direction.getOpposite());

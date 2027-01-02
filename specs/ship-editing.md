@@ -117,3 +117,9 @@ and overworld block entities unchanged.
 Keep scheduled power and neighbor updates in the isolated Shipyard fixture.
 For a powered door swing check both halves at the current pose against loaded
 terrain and entities. Ignore a blocked transition until another neighbor update.
+
+Allow dust, wall and floor redstone torches, buttons, repeaters, comparators
+and observers. Use vanilla placement look, block use and scheduled ticks.
+Detach unsupported components in the same edit and publish neighbor and
+shape updates after writing all planned cells. Keep player-built circuits
+separate from the legacy piston fixture.
