@@ -18,7 +18,7 @@ class ShipUpdateCodecTest {
                 Blocks.REPEATER,Blocks.COMPARATOR,Blocks.OBSERVER,Blocks.STONE_BUTTON,Blocks.OAK_BUTTON))
             assertTrue(DeckPalette.editable(block.defaultBlockState()),block.toString());
         for (var block : List.of(Blocks.WATER,Blocks.SAND,Blocks.POWERED_RAIL,
-                Blocks.PISTON,Blocks.BEDROCK,Blocks.TNT))
+                Blocks.MOVING_PISTON,Blocks.BEDROCK,Blocks.TNT))
             assertFalse(DeckPalette.editable(block.defaultBlockState()),block.toString());
         assertFalse(DeckPalette.capturable(Blocks.CHEST.defaultBlockState().setValue(
                 net.minecraft.world.level.block.ChestBlock.WATERLOGGED,true)));

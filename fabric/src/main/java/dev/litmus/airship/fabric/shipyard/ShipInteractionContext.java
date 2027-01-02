@@ -93,9 +93,6 @@ record ShipInteractionContext(ServerPlayer player, LevelChunk chunk, ShipPose po
         for (int i=0;i<cells.length;i++) {
             cells[i] = image.get(i);
             var state = DeckPalette.state(cells[i]);
-            if (clicked.is(Blocks.LEVER) && state.is(Blocks.PISTON)
-                    && origin.distManhattan(ShipTarget.local(i))<=2)
-                throw new IllegalArgumentException("Piston power requires a separate test area");
             if (!(state.getBlock() instanceof DoorBlock)) continue;
             var pos = ShipTarget.local(i);
             if (clicked.is(Blocks.LEVER) ? origin.distManhattan(pos)>3 :

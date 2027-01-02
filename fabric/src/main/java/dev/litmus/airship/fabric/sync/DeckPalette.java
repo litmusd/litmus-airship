@@ -73,7 +73,8 @@ public final class DeckPalette {
 
     private static boolean buildingState(BlockState state) {
         var block = state.getBlock();
-        if (usable(state) || block instanceof BasePressurePlateBlock
+        if (state.is(Blocks.PISTON) || state.is(Blocks.STICKY_PISTON) || state.is(Blocks.SLIME_BLOCK)
+                || state.is(Blocks.HONEY_BLOCK) || usable(state) || block instanceof BasePressurePlateBlock
                 || state.is(Blocks.REDSTONE_BLOCK) || state.is(Blocks.REDSTONE_LAMP) || state.is(Blocks.OBSERVER)
                 || state.is(Blocks.REDSTONE_TORCH) || state.is(Blocks.REDSTONE_WALL_TORCH)) return true;
         if (!state.getFluidState().isEmpty() || state.hasBlockEntity() || block.asItem()==Items.AIR
@@ -89,7 +90,7 @@ public final class DeckPalette {
 
     public static boolean capturable(BlockState state) {
         Integer code = CODES.get(state);
-        return code!=null && (code<FIRST || buildingState(state));
+        return code!=null && (code<FIRST || state.is(Blocks.PISTON_HEAD) || buildingState(state));
     }
 
     public static boolean editable(BlockState state) {

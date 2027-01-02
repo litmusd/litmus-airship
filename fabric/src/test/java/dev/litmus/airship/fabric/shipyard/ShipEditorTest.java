@@ -44,7 +44,7 @@ class ShipEditorTest {
         assertTrue(ShipEditor.material(new ItemStack(Items.COBBLESTONE))>0);
         assertTrue(ShipEditor.material(new ItemStack(Items.TORCH))>0);
         assertTrue(ShipEditor.material(new ItemStack(Items.CHEST))>0);
-        assertEquals(-1,ShipEditor.material(new ItemStack(Items.PISTON)));
+        assertTrue(ShipEditor.material(new ItemStack(Items.PISTON))>0);
         assertEquals(-1,ShipEditor.material(ItemStack.EMPTY));
     }
 }

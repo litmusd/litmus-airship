@@ -183,16 +183,6 @@ final class ShipEditor {
             plan = ShipBuildPlan.remove(image,index);
         }
         var candidate = plan.image();
-        boolean piston = false, circuit = false;
-        for (int i=0;i<ShipImage.SIZE;i++) {
-            var state = DeckPalette.state(candidate.get(i));
-            piston |= state.is(Blocks.PISTON);
-            circuit |= state.isSignalSource() || state.is(Blocks.OBSERVER);
-        }
-        if (piston && circuit) {
-            hint(player,"Keep powered circuits separate from the piston fixture");
-            return;
-        }
         try {
             SyncDeckFixture.scan(i -> DeckPalette.state(candidate.get(i)));
         } catch (IllegalStateException unsafe) {

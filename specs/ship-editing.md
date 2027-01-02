@@ -12,7 +12,7 @@ The server independently checks the target and chooses the held item.
 
 Phase 0B-8 accepts main-hand dry vanilla building states in DeckPalette.
 These include ordinary plain cubes (cobblestone, wool, planks and bricks),
-glass, pillars, slabs, stairs, fences, torches and lanterns. Keep legacy piston mechanisms
+glass, pillars, slabs, stairs, fences, torches and lanterns. Keep piston heads
 read-only. Reject falling blocks, fluids and unadapted block entities. Show a rate-limited
 action bar reason for unsupported materials or invalid placement.
 
@@ -58,8 +58,8 @@ yaw and hit coordinates. Keep bounded slab merging and light attachment rules.
 
 Allow vanilla doors, levers and redstone lamps. Validate both door halves
 before placement, remove the pair together and drop one door. Check possible
-door swings near switches against entities and terrain. Keep switch power
-away from the experimental piston. Vanilla propagates lever changes and
+door swings near switches against entities and terrain. Allow switch power
+to reach guarded pistons. Vanilla propagates lever changes and
 delays lamp shutoff. Synchronize the resulting geometry on the next scan.
 
 ### Ship menus
@@ -121,8 +121,8 @@ terrain and entities. Ignore a blocked transition until another neighbor update.
 Allow dust, wall and floor redstone torches, buttons, repeaters, comparators
 and observers. Use vanilla placement look, block use and scheduled ticks.
 Detach unsupported components in the same edit and publish neighbor and
-shape updates after writing all planned cells. Keep player-built circuits
-separate from the legacy piston fixture.
+shape updates after writing all planned cells. Use vanilla resolved piston moves
+for normal and sticky pistons including honey and slime branches.
 
 Use the current pose to query the overworld for plate contacts. Narrow
 candidates with SAT before passing them to vanilla sensitivity, weighting
