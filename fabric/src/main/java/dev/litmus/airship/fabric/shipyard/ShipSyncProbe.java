@@ -27,6 +27,7 @@ import net.minecraft.world.level.Level;
 
 final class ShipSyncProbe {
     private SyncRun<ServerPlayer> active;
+    final java.util.List<net.minecraft.world.phys.AABB> pistonSweep = new java.util.ArrayList<>();
     SyncRun<ServerPlayer> currentRun() { return active; }
     private final ShipItemMovement items = new ShipItemMovement();
 
@@ -210,6 +211,12 @@ final class ShipSyncProbe {
                         var hull = new Hull();
                         var world = source.getServer().overworld();
                         sync.active.guard((a,b,image) -> {
+                            if (a.tick()!=b.tick() && !sync.pistonSweep.isEmpty()) {
+                                var terrain = new dev.litmus.airship.fabric.entity.LoadedTerrain(world,
+                                        net.minecraft.world.phys.shapes.CollisionContext.empty());
+                                var obstruction = Hull.check(sync.pistonSweep,a,b,terrain::shapes);
+                                if (obstruction!=null) return obstruction;
+                            }
                             var blocked = hull.test(world,a,b,image);
                             if (blocked!=null || a.tick()==b.tick()) return blocked;
                             return ShipExternalCollision.guard(sync.riders.keySet(),
@@ -253,6 +260,7 @@ final class ShipSyncProbe {
             long start = System.nanoTime();
             var capture = SyncDeckFixture.scan(yard.readyChunk());
             active.captureNanos(System.nanoTime() - start);
+            if (capture.moving()==null) pistonSweep.clear();
             if (capture.moving() == null) active.tick(capture.image());
             else active.hold(capture.moving());
             updateLids();
@@ -278,6 +286,7 @@ final class ShipSyncProbe {
             openLids = Set.of();
             items.clear();
             active = null;
+            pistonSweep.clear();
         }
     }
 }

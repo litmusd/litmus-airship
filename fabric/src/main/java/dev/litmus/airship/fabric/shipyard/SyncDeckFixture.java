@@ -11,8 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 final class SyncDeckFixture {
@@ -48,11 +46,9 @@ final class SyncDeckFixture {
     static Capture scan(IntFunction<BlockState> read) {
         int[] cells = new int[ShipImage.SIZE];
         String moving = null;
-        var transientState = Blocks.MOVING_PISTON.defaultBlockState()
-                .setValue(BlockStateProperties.FACING, Direction.EAST);
         for (int i = 0; i < cells.length; i++) {
             var state = read.apply(i);
-            if (state == transientState) {
+            if (state.is(Blocks.MOVING_PISTON)) {
                 moving = "Moving local (" + (i % 16 - 8) + "," + i / 256
                         + "," + (i / 16 % 16 - 8) + ") " + state;
                 continue;
@@ -71,19 +67,6 @@ final class SyncDeckFixture {
                 }
             }
             cells[i] = DeckPalette.index(state);
-        }
-        // Only the measured east-facing mechanism is supported. Reserve the head
-        // and destination and refuse an uninterrupted push line to the edge.
-        if (moving == null) {
-            for (int i = 0; i < cells.length; i++) {
-                if (cells[i] != ShipImage.PISTON && cells[i] != ShipImage.EXTENDED_PISTON) continue;
-                int end = (i / 16 + 1) * 16;
-                int gap = i + 1;
-                while (gap < end && cells[gap] != ShipImage.AIR) gap++;
-                if (i + 2 >= end || gap == end)
-                    throw new IllegalStateException("No push room at local (" + (i % 16 - 8) + ","
-                            + i / 256 + "," + (i / 16 % 16 - 8) + ") " + DeckPalette.state(cells[i]));
-            }
         }
         return moving == null ? new Capture(new ShipImage(cells), null) : new Capture(null, moving);
     }

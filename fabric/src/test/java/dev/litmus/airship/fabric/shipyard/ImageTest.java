@@ -12,13 +12,13 @@ class ImageTest {
         java.util.Arrays.fill(cells, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         cells[14] = dev.litmus.airship.fabric.sync.DeckPalette.state(9);
         cells[15] = dev.litmus.airship.fabric.sync.DeckPalette.state(5);
-        assertThrows(IllegalStateException.class, () -> SyncDeckFixture.scan(i -> cells[i]));
+        assertNotNull(SyncDeckFixture.scan(i -> cells[i]).image());
         cells[13] = dev.litmus.airship.fabric.sync.DeckPalette.state(10);
         cells[14] = dev.litmus.airship.fabric.sync.DeckPalette.state(11);
-        assertThrows(IllegalStateException.class, () -> SyncDeckFixture.scan(i -> cells[i]));
+        assertNotNull(SyncDeckFixture.scan(i -> cells[i]).image());
         cells[14] = net.minecraft.world.level.block.Blocks.MOVING_PISTON.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING,
-                        net.minecraft.core.Direction.EAST);
+                        net.minecraft.core.Direction.UP);
         assertNotNull(SyncDeckFixture.scan(i -> cells[i]).moving());
         cells[1023] = net.minecraft.world.level.block.Blocks.SAND.defaultBlockState();
         assertTrue(assertThrows(IllegalStateException.class, () -> SyncDeckFixture.scan(i -> cells[i]))
