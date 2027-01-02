@@ -142,8 +142,15 @@ Keep the surrounding Shipyard void clear of foreign circuits and inventories.
 
 Target source cells with empty buckets. Apply pickup and waterlogging in
 storage with the vanilla bucket result. Render liquid layers separately.
-Run fluid ticks in the fixture and cut off spread at the slot edge. Represent
-overflow with falling water particles without writing overworld sources.
+Run vanilla ticks in each space. Clip spread outside storage and project
+exposed faces at the current pose into resident overworld terrain. Exchange
+only flowing water and lava, preserving each original source and vanilla
+source generation. Attenuate horizontal flow and use falling flow downwards.
+Only a connected submerged opening admits pressure from below. Solid walls
+isolate compartments. Reactions may solidify lava or falling lava into water.
+Recheck supplies on movement, repair and removal. Ignore recent outflow
+on re-entry, let unsupported streams drain through vanilla ticks, and never
+erase a player's replacement block. Skip missing terrain without loading it.
 Sample the projected player body and eye separately for vanilla swimming.
 
 ### TNT and fire
